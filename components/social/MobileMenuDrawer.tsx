@@ -53,7 +53,7 @@ export function MobileMenuDrawer({
 
   const services = [
     { label: "Rooms", href: "/rooms", icon: Home },
-    { label: "Room shifting", icon: Truck, comingSoon: true },
+    { label: "Room shifting", href: "/room-shifting", icon: Truck },
     { label: "Post a room", href: "/user/dashboard/rooms/create", icon: PlusCircle },
     { label: "Find jobs", href: "/jobs", icon: BriefcaseBusiness, active: true },
     { label: "Messages", href: "/messages", icon: MessageCircle },
