@@ -585,7 +585,7 @@ export default function AdminTrafficPage() {
           </div>
 
           <p className="text-xs leading-5 text-muted-foreground">
-            Privacy: यो tracker ले traffic source/session/landing page मात्र aggregate गर्छ। IP address वा precise location analytics table मा store गर्दैन।
+            Privacy: IP address Admin-only analytics मा सीमित छ र ९० दिनपछि हटाइन्छ। IP ले व्यक्तिको वास्तविक पहिचान वा ठ्याक्कै location प्रमाणित गर्दैन।
           </p>
         </>
       )}
