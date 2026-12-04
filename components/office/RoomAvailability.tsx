@@ -1,6 +1,7 @@
 "use client";
 import { useUserStore } from "@/stores/user-store";
-import { Bookmark, SlidersHorizontal } from "lucide-react";
+import { Bookmark, SlidersHorizontal, ClipboardPenLine } from "lucide-react";
+import { RoomCustomerDetailsForm } from "./RoomCustomerDetailsForm";
 import { readSaved, SAVE_EVENT } from "./RoomListingActions";
 import { loadAvailabilityRooms } from "@/lib/availability-list";
 import { FormEvent, useEffect, useId, useRef, useState } from 'react';
@@ -37,6 +38,7 @@ export function RoomAvailability({hideContact=true,embedded=false}: {hideContact
  const user=useUserStore(state=>state.user);
  const filterPanelId=useId();
  const [sharedRoomId,setSharedRoomId]=useState('');
+ const [customerFormOpen,setCustomerFormOpen]=useState(false);
  useEffect(()=>{const id=new URL(window.location.href).searchParams.get('room');if(id && /^[0-9a-f-]{36}$/i.test(id))setSharedRoomId(id);},[]);
  const [selectedRoom,setSelectedRoom]=useState<AvailableRoom|null>(null);
  const [q,setQ]=useState(''),[search,setSearch]=useState(''),[page,setPage]=useState(0),[rooms,setRooms]=useState<AvailableRoom[]>([]),[total,setTotal]=useState(0),[loading,setLoading]=useState(true),[error,setError]=useState(''),[retry,setRetry]=useState(0);
@@ -77,6 +79,7 @@ export function RoomAvailability({hideContact=true,embedded=false}: {hideContact
    <div className="flex flex-wrap items-center gap-1.5" aria-label="Room list controls">
     <button type="button" aria-pressed={!savedOnly} onClick={()=>{setSavedOnly(false);setPage(0);}} className={chip+" "+(!savedOnly?activeChip:idleChip)}>All rooms</button>
     <button type="button" aria-pressed={savedOnly} onClick={()=>{setSavedOnly(true);setPage(0);}} className={chip+" "+(savedOnly?activeChip:idleChip)}><Bookmark className="h-3.5 w-3.5" aria-hidden="true"/>Saved <span className="text-[10px]">({savedIds.length})</span></button>
+    {user&&<button type="button" onClick={()=>setCustomerFormOpen(true)} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-primary/25 bg-primary/5 px-3 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"><ClipboardPenLine className="h-3.5 w-3.5" aria-hidden="true"/>आफ्नो विवरण भर्नुहोस्</button>}
     <button type="button" aria-expanded={filterOpen} aria-controls={filterPanelId} onClick={()=>setFilterOpen(v=>!v)} className={chip+" "+(filterCount?activeChip:idleChip)}><SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true"/>Filter{filterCount>0?" ("+filterCount+")":""}</button>
     {(filterCount>0||search)&&<button type="button" className="px-1 py-1 text-[10px] text-muted-foreground underline" onClick={()=>{setMaxRent(0);setRoomType('');setQ('');setSearch('');setPage(0);}}>Clear filters</button>}
    </div>
@@ -92,6 +95,7 @@ export function RoomAvailability({hideContact=true,embedded=false}: {hideContact
     {!rooms.length&&!error&&<p className="rounded-xl border border-dashed p-5 text-center text-xs text-muted-foreground">{savedOnly&&!savedIds.length?'Card को Save थिचेर यहाँ rooms राख्नुहोस्।':'मिल्ने room भेटिएन। Search वा filters परिवर्तन गर्नुहोस्।'}</p>}
     {(page>0||total>24)&&<div className="flex justify-between"><button disabled={page===0} onClick={()=>setPage(p=>p-1)} className="rounded-lg border px-3 py-1.5 text-xs disabled:opacity-40">Previous</button><button disabled={(page+1)*24>=total} onClick={()=>setPage(p=>p+1)} className="rounded-lg border px-3 py-1.5 text-xs disabled:opacity-40">Next</button></div>}
    </>}
+   {customerFormOpen&&<RoomCustomerDetailsForm onClose={()=>setCustomerFormOpen(false)}/>}
    {sharedRoomId&&<SharedAvailabilityRoom id={sharedRoomId}/>}
    {user&&selectedRoom&&<RoomListingDetails key={selectedRoom.id} room={selectedRoom} onClose={()=>setSelectedRoom(null)}/>}
   </div>
