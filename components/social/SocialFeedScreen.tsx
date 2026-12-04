@@ -230,7 +230,7 @@ export function SocialFeedScreen() {
       posts.sort((a, b) => {
         const aTime = new Date(a.post?.createdAt || a.createdAt || 0).getTime();
         const bTime = new Date(b.post?.createdAt || b.createdAt || 0).getTime();
-        return aTime - bTime;
+        return bTime - aTime;
       });
       setItems(posts);
       setNextCursor(feed.nextCursor || null);
@@ -305,7 +305,7 @@ export function SocialFeedScreen() {
         return [...byId.values()].sort((a, b) => {
           const aTime = new Date(a.post?.createdAt || a.createdAt || 0).getTime();
           const bTime = new Date(b.post?.createdAt || b.createdAt || 0).getTime();
-          return aTime - bTime;
+          return bTime - aTime;
         });
       });
       setNextCursor(result.nextCursor || null);
