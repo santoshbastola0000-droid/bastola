@@ -1,5 +1,5 @@
 import type { ElementType } from "react";
-import { Armchair, LayoutDashboard, Building2, Users, LogOut, ChevronLeft, ChevronRight, Menu, Home, Wallet, Percent, BarChart, Bot, BriefcaseBusiness, GitFork, Bell, PhoneCall, MessageSquare, ShieldCheck, Megaphone, ScanSearch, BrainCircuit, CalendarClock, Search, Folder, ChevronDown, Settings, X } from "lucide-react";
+import { Armchair, LayoutDashboard, Building2, Truck, Users, LogOut, ChevronLeft, ChevronRight, Menu, Home, Wallet, Percent, BarChart, Bot, BriefcaseBusiness, GitFork, Bell, PhoneCall, MessageSquare, ShieldCheck, Megaphone, ScanSearch, BrainCircuit, CalendarClock, Search, Folder, ChevronDown, Settings, X } from "lucide-react";
 
 export interface NavItem { title: string; href: string; icon: ElementType; badge?: number; roles?: string[]; }
 
@@ -10,6 +10,7 @@ export const navItems: NavItem[] = [
   { title: "Security Scanner", href: "/admin/dashboard/security-scanner", icon: ScanSearch },
   { title: "Room Reports", href: "/admin/dashboard/room-reports", icon: ShieldCheck },
   { title: "Rooms", href: "/admin/dashboard/rooms", icon: Building2 },
+  { title: "Room Shifting", href: "/admin/dashboard/room-shifting", icon: Truck },
   { title: "Pending Approvals", href: "/admin/dashboard/rooms/pending", icon: Building2 },
   { title: "Approved Rooms", href: "/admin/dashboard/rooms/approved", icon: Building2 },
   { title: "Users", href: "/admin/dashboard/users", icon: Users },
@@ -47,7 +48,7 @@ export const navItems: NavItem[] = [
 export type NavGroup = "Office" | "Rooms" | "Users" | "AI" | "Finance" | "Settings" | "Others";
 const groupPaths: Record<NavGroup, string[]> = {
   Office: ["office", "room-chatbox", "vacancies", "candidates", "candidate-contacts", "records", "staff-tracking", "#inter-call"],
-  Rooms: ["rooms", "room-reports"],
+  Rooms: ["rooms", "room-reports", "room-shifting"],
   Users: ["users", "user-band", "messages", "notifications", "referrals"],
   AI: ["bot-users", "bot-engagement", "ai-call", "ai-owner-calling", "ai-live-chatbox", "chatbot", "ai-profiles", "ai-learning", "ai-developer", "ai-flow-monitor"],
   Finance: ["wallet", "monetization", "creator-monetization", "commission"],
