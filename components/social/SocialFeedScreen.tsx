@@ -226,7 +226,7 @@ export function SocialFeedScreen() {
       // Critical path: only wait for the actual feed. Stories, groups, profile
       // data and suggestions are useful, but they must never block Home.
       const feed = await socialService.feed();
-      const posts = (feed.items || []).filter((item) => item.type === "POST" && item.post);
+      const posts = (feed.items || []).filter((item): item is Extract<SocialFeedItem, { type: "POST" }> => item.type === "POST");
       posts.sort((a, b) => {
         const aTime = new Date(a.post?.createdAt || a.createdAt || 0).getTime();
         const bTime = new Date(b.post?.createdAt || b.createdAt || 0).getTime();
@@ -297,7 +297,7 @@ export function SocialFeedScreen() {
     try {
       const result = await socialService.feed(nextCursor);
       const olderPosts = (result.items || []).filter(
-        (item) => item.type === "POST" && item.post,
+        (item): item is Extract<SocialFeedItem, { type: "POST" }> => item.type === "POST",
       );
       setItems((current) => {
         const byId = new Map(current.map((item) => [item.id, item]));
