@@ -63,7 +63,8 @@ export default function RoomShiftingPage(){
   catch(error:any){setMessage(error?.response?.data?.message||'समीक्षा पठाउन सकिएन। लगइन गरेर प्रयास गर्नुहोस्।')}
   finally{setReviewBusy('')}
  }
-\n async function calculate(){
+
+ async function calculate(){
   if(!vehicleId||!km||Number(km)<=0)return;
   setBusy(true);
   try{
