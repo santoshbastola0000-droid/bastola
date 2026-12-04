@@ -226,14 +226,13 @@ export function SocialFeedScreen() {
       // Critical path: only wait for the actual feed. Stories, groups, profile
       // data and suggestions are useful, but they must never block Home.
       const feed = await socialService.feed();
-      setItems(
-        (feed.items || []).filter(
-          (item) =>
-            item.type === "POST" ||
-            item.type === "ROOM" ||
-            item.type === "JOB",
-        ),
-      );
+      const posts = (feed.items || []).filter((item) => item.type === "POST" && item.post);
+      posts.sort((a, b) => {
+        const aTime = new Date(a.post?.createdAt || a.createdAt || 0).getTime();
+        const bTime = new Date(b.post?.createdAt || b.createdAt || 0).getTime();
+        return bTime - aTime;
+      });
+      setItems(posts);
       setNextCursor(feed.nextCursor || null);
     } catch (error: any) {
       toast.error(error?.response?.data?.message || "Feed load failed");
@@ -297,13 +296,18 @@ export function SocialFeedScreen() {
     setLoadingMore(true);
     try {
       const result = await socialService.feed(nextCursor);
-      const allowed = (result.items || []).filter(
-        (item) =>
-          item.type === "POST" ||
-          item.type === "ROOM" ||
-          item.type === "JOB",
+      const olderPosts = (result.items || []).filter(
+        (item) => item.type === "POST" && item.post,
       );
-      setItems((current) => [...current, ...allowed]);
+      setItems((current) => {
+        const byId = new Map(current.map((item) => [item.id, item]));
+        for (const item of olderPosts) byId.set(item.id, item);
+        return [...byId.values()].sort((a, b) => {
+          const aTime = new Date(a.post?.createdAt || a.createdAt || 0).getTime();
+          const bTime = new Date(b.post?.createdAt || b.createdAt || 0).getTime();
+          return bTime - aTime;
+        });
+      });
       setNextCursor(result.nextCursor || null);
     } finally {
       setLoadingMore(false);
@@ -499,18 +503,6 @@ export function SocialFeedScreen() {
           onGenerateAiImage={generateAiImage}
         />}
 
-        <Link
-          href="/rooms"
-          className="flex items-center justify-between border-y bg-white px-4 py-2.5 text-[14px] font-bold text-red-600 shadow-sm transition hover:bg-red-50 sm:rounded-xl sm:border"
-          aria-label="Browse rooms"
-        >
-          <span className="flex items-center gap-2">
-            <MapPin className="h-4.5 w-4.5" />
-            Browse Rooms
-          </span>
-          <span aria-hidden="true">→</span>
-        </Link>
-
         <StoryCarousel
           stories={stories}
           userName={user?.name || "RoomKhoj"}
@@ -609,16 +601,7 @@ export function SocialFeedScreen() {
         )}
 
         {items.map((item) => {
-          if (item.type === "ROOM") {
-            return (
-              <RoomCarousel
-                key={`room-${item.id}`}
-                items={[item]}
-              />
-            );
-          }
-          if (item.type === "JOB") return <JobCard key={`job-${item.id}`} item={item} />;
-          if (item.type !== "POST") return null;
+          if (item.type !== "POST" || !item.post) return null;
           const post = item.post;
           return (
             <PostCard
