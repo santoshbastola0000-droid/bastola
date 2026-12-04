@@ -305,7 +305,7 @@ export function NavBar({solid=false}:{solid?:boolean}={}) {
             <Link href="/user/dashboard" aria-label="Notifications" className={`relative flex md:hidden h-9 w-9 items-center justify-center rounded-full transition-all ${scrolled || !isHomePage ? "border border-slate-200 bg-white text-slate-700" : "border border-white/20 bg-black/20 text-white"}`}><Bell className="h-4.5 w-4.5" /><span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white" /></Link>
 
             <button type="button" aria-label={label("Open services menu", "सेवा मेनु खोल्नुहोस्")} onClick={() => setMobileOpen(true)} className={`relative ${scrolled || !isHomePage ? "text-slate-700" : "text-white"}`}><Menu className="h-5 w-5" /></button>
-            <MobileMenuDrawer open={mobileOpen} onClose={() => setMobileOpen(false)} userName={user?.name} />    </Sheet>
+            <MobileMenuDrawer open={mobileOpen} onClose={() => setMobileOpen(false)} userName={user?.name} />
           </div>
         </div>
       </div>
