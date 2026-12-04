@@ -1,0 +1,85 @@
+"use client";
+import { useEffect, useState } from 'react';
+import { useUserStore } from '@/stores/user-store';
+import { officeError, officeService, type MyRoomChatForm, type RoomCustomerRequirements } from '@/http/services/office.service';
+
+const blank = (user:any) => ({
+ name:String(user?.name||''),phone:String(user?.phoneNumber||user?.phone||''),
+ location:'Pokhara',details:'',city:'Pokhara',area:'',roomType:'ANY',people:'1',
+ minRent:'0',maxRent:'',monthlyIncome:'',salaryArrival:'',rentalDueDate:'',
+ rentalEndsOn:'',moveInDate:'',movingRequired:'YES',shiftingVehicle:'NONE',
+ currentAddress:String(user?.location||''),currentRoomRent:'',vehicle:'NONE',
+ facilities:[] as string[],occupancy:'ANY'
+});
+export function RoomCustomerDetailsForm({onClose}:{onClose:()=>void}) {
+ const user=useUserStore(s=>s.user);
+ const [form,setForm]=useState<any>(()=>blank(user));
+ const [existing,setExisting]=useState<MyRoomChatForm|null>(null);
+ const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[saved,setSaved]=useState(false);
+ useEffect(()=>{let active=true;officeService.myLatestRoomChatForm().then(({form:f})=>{if(!active||!f)return;setExisting(f);setForm({
+ ...blank(user),name:f.name||'',phone:f.phone||'',location:f.location||'',details:f.details||'',
+ city:f.requirements?.city||'Pokhara',area:f.requirements?.area||'',roomType:f.requirements?.roomType||'ANY',
+ people:String(f.requirements?.people||1),minRent:String(f.requirements?.minRent??0),maxRent:String(f.requirements?.maxRent||''),
+ monthlyIncome:String(f.requirements?.monthlyIncome??''),salaryArrival:f.requirements?.salaryArrival||'',
+ rentalDueDate:f.requirements?.rentalDueDate||'',rentalEndsOn:f.requirements?.rentalEndsOn||'',
+ moveInDate:f.requirements?.moveInDate||'',movingRequired:f.requirements?.movingRequired===false?'NO':'YES',
+ shiftingVehicle:f.requirements?.shiftingVehicle||'NONE',currentAddress:f.requirements?.currentAddress||'',
+ currentRoomRent:String(f.requirements?.currentRoomRent??''),vehicle:f.requirements?.vehicle||'NONE',
+ facilities:f.requirements?.facilities||[],occupancy:f.requirements?.occupancy||'ANY'
+ });}).catch(e=>{if(active)setError(officeError(e));}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[user]);
+ const set=(key:string,value:any)=>setForm((old:any)=>({...old,[key]:value}));
+ const field='mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900';
+ async function submit(e:React.FormEvent){e.preventDefault();if(saving)return;setSaving(true);setError('');setSaved(false);
+  try{
+   const requirements:RoomCustomerRequirements={
+    city:form.city.trim(),area:form.area.trim(),roomType:form.roomType,people:Number(form.people),
+    minRent:Number(form.minRent||0),maxRent:Number(form.maxRent),facilities:form.facilities,
+    occupancy:form.occupancy,vehicle:form.vehicle,vehicleCount:1,parkingRequired:form.facilities.includes('PARKING'),
+    rentalEndsOn:form.rentalEndsOn,moveInDate:form.moveInDate,rentalDueDate:form.rentalDueDate,
+    monthlyIncome:form.monthlyIncome===''?null:Number(form.monthlyIncome),salaryArrival:form.salaryArrival,
+    movingRequired:form.movingRequired==='YES',shiftingVehicle:form.shiftingVehicle,
+    currentAddress:form.currentAddress,currentRoomRent:form.currentRoomRent===''?null:Number(form.currentRoomRent)
+   };
+   const payload={service:'ROOM' as const,name:form.name.trim(),phone:form.phone.trim(),location:form.location.trim(),details:form.details.trim(),requirements};
+   if(!payload.name||!payload.phone||!payload.location||!requirements.city||!requirements.maxRent)throw new Error('नाम, फोन, हालको स्थान, सहर र अधिकतम बजेट भर्नुहोस्।');
+   if(existing)await officeService.updateRoomChatForm(existing.id,payload);
+   else await officeService.submitRoomChatForm({...payload,requestKey:crypto.randomUUID()});
+   setSaved(true);setTimeout(()=>onClose(),900);
+  }catch(e){setError(officeError(e));}finally{setSaving(false);}
+ }
+ return <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="room-customer-form-title">
+  <form onSubmit={submit} className="max-h-[92dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-t-2xl bg-white p-4 text-slate-900 shadow-2xl sm:rounded-2xl sm:p-6">
+   <div className="flex items-start justify-between gap-3"><div><h2 id="room-customer-form-title" className="text-lg font-bold">आफ्नो विवरण भर्नुहोस्</h2><p className="mt-1 text-xs text-slate-500">तपाईंको विवरण सुरक्षित रूपमा तपाईंको खातासँग जोडिन्छ र Reception को Saved Clients मा देखिन्छ।</p></div><button type="button" onClick={onClose} className="rounded-lg border px-3 py-1.5 text-sm">बन्द</button></div>
+   {loading?<p className="py-4 text-sm">पहिलेका विवरण खोज्दै…</p>:<>
+    <section className="space-y-3"><h3 className="font-semibold">१. व्यक्तिगत तथा सम्पर्क विवरण</h3><div className="grid gap-3 sm:grid-cols-2">
+     <label className="text-xs font-medium">पूरा नाम<input required maxLength={180} className={field} value={form.name} onChange={e=>set('name',e.target.value)}/></label>
+     <label className="text-xs font-medium">फोन नम्बर<input required maxLength={30} className={field} value={form.phone} onChange={e=>set('phone',e.target.value)}/></label>
+     <label className="text-xs font-medium sm:col-span-2">हाल बसिरहेको ठेगाना<input maxLength={200} className={field} value={form.currentAddress} onChange={e=>set('currentAddress',e.target.value)} placeholder="टोल/एरिया, सहर"/></label>
+     <label className="text-xs font-medium">हालको कोठा भाडा (रु.)<input type="number" min="0" className={field} value={form.currentRoomRent} onChange={e=>set('currentRoomRent',e.target.value)}/></label>
+    </div></section>
+    <section className="space-y-3 border-t pt-3"><h3 className="font-semibold">२. आम्दानी तथा भाडा विवरण</h3><div className="grid gap-3 sm:grid-cols-2">
+     <label className="text-xs font-medium">मासिक तलब/आम्दानी (रु.)<input type="number" min="0" className={field} value={form.monthlyIncome} onChange={e=>set('monthlyIncome',e.target.value)} placeholder="ऐच्छिक"/></label>
+     <label className="text-xs font-medium">तलब आउने समय<input maxLength={60} className={field} value={form.salaryArrival} onChange={e=>set('salaryArrival',e.target.value)} placeholder="जस्तै: हरेक महिनाको ५ गते"/></label>
+     <label className="text-xs font-medium">हरेक महिना भाडा तिर्ने मिति<input maxLength={60} className={field} value={form.rentalDueDate} onChange={e=>set('rentalDueDate',e.target.value)} placeholder="जस्तै: १ गते / ५ गते"/></label>
+     <label className="text-xs font-medium">हालको कोठा छोड्ने/भाडा सकिने मिति<input type="date" className={field} value={form.rentalEndsOn} onChange={e=>set('rentalEndsOn',e.target.value)}/></label>
+    </div></section>
+    <section className="space-y-3 border-t pt-3"><h3 className="font-semibold">३. चाहिएको कोठाको विवरण</h3><div className="grid gap-3 sm:grid-cols-2">
+     <label className="text-xs font-medium">सहर<input required maxLength={100} className={field} value={form.city} onChange={e=>set('city',e.target.value)}/></label>
+     <label className="text-xs font-medium">मनपर्ने एरिया<input maxLength={100} className={field} value={form.area} onChange={e=>set('area',e.target.value)}/></label>
+     <label className="text-xs font-medium">कोठाको प्रकार<select className={field} value={form.roomType} onChange={e=>set('roomType',e.target.value)}><option value="ANY">जुनसुकै</option><option value="SINGLE">Single room</option><option value="FLAT">Flat</option><option value="HOSTEL">Hostel</option></select></label>
+     <label className="text-xs font-medium">बस्ने मानिस<input type="number" min="1" max="100" className={field} value={form.people} onChange={e=>set('people',e.target.value)}/></label>
+     <label className="text-xs font-medium">न्यूनतम बजेट (रु.)<input type="number" min="0" className={field} value={form.minRent} onChange={e=>set('minRent',e.target.value)}/></label>
+     <label className="text-xs font-medium">अधिकतम बजेट (रु.)<input required type="number" min="1" className={field} value={form.maxRent} onChange={e=>set('maxRent',e.target.value)}/></label>
+     <label className="text-xs font-medium">कोठामा सर्न चाहेको मिति<input type="date" className={field} value={form.moveInDate} onChange={e=>set('moveInDate',e.target.value)}/></label>
+     <label className="text-xs font-medium">सामान सार्नुपर्ने हो?<select className={field} value={form.movingRequired} onChange={e=>set('movingRequired',e.target.value)}><option value="YES">हो</option><option value="NO">होइन</option></select></label>
+     <label className="text-xs font-medium">गाडी/लोडर चाहिन्छ?<select className={field} value={form.shiftingVehicle} onChange={e=>set('shiftingVehicle',e.target.value)}><option value="NONE">चाहिँदैन</option><option value="LOADER">लोडर</option><option value="PICKUP">पिकअप</option><option value="TRUCK">ट्रक</option><option value="VAN">भ्यान</option></select></label>
+     <label className="text-xs font-medium">हालको सवारी साधन<select className={field} value={form.vehicle} onChange={e=>set('vehicle',e.target.value)}><option value="NONE">छैन</option><option value="BIKE">बाइक</option><option value="CAR">कार</option><option value="BOTH">दुवै</option></select></label>
+    </div></section>
+    <label className="block border-t pt-3 text-xs font-medium">थप आवश्यकता/जानकारी<textarea maxLength={3000} rows={3} className={field} value={form.details} onChange={e=>set('details',e.target.value)} placeholder="कोठा, परिवार, सामान वा अन्य आवश्यकताबारे लेख्नुहोस्…"/></label>
+    <p className="rounded-lg bg-slate-50 p-3 text-[11px] text-slate-600">गोपनीयता: तलब, फोन र ठेगाना सार्वजनिक हुँदैन। कोठा मिलाउन आवश्यक अधिकृत Reception कर्मचारीले मात्र हेर्न सक्छन्।</p>
+   </>}
+   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}{saved&&<p role="status" className="text-sm font-semibold text-emerald-700">विवरण सुरक्षित भयो। Reception को Saved Clients मा पठाइयो।</p>}
+   <div className="flex justify-end gap-2 border-t pt-3"><button type="button" onClick={onClose} className="rounded-lg border px-4 py-2 text-sm">रद्द</button><button disabled={loading||saving} className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{saving?'सुरक्षित गर्दै…':existing?'विवरण अपडेट गर्नुहोस्':'विवरण सुरक्षित गर्नुहोस्'}</button></div>
+  </form>
+ </div>;
+}
