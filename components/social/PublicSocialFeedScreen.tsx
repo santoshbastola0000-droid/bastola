@@ -85,7 +85,15 @@ export function PublicSocialFeedScreen() {
       const publicPosts = (data.items || []).filter(
         (item) => item.type === "POST" && item.post,
       );
-      setItems((current) => (isMore ? [...current, ...publicPosts] : publicPosts));
+      setItems((current) => {
+        const byId = new Map((isMore ? current : []).map((item) => [item.id, item]));
+        for (const item of publicPosts) byId.set(item.id, item);
+        return [...byId.values()].sort((a, b) => {
+          const aTime = new Date(a.post?.createdAt || a.createdAt || 0).getTime();
+          const bTime = new Date(b.post?.createdAt || b.createdAt || 0).getTime();
+          return bTime - aTime;
+        });
+      });
       setNextCursor(data.nextCursor || null);
     } catch {
       if (!isMore) setItems([]);
