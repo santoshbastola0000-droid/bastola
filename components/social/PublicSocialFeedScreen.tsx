@@ -89,8 +89,8 @@ export function PublicSocialFeedScreen() {
         const byId = new Map((isMore ? current : []).map((item) => [item.id, item]));
         for (const item of publicPosts) byId.set(item.id, item);
         return [...byId.values()].sort((a, b) =>
-          new Date(a.post?.createdAt || a.createdAt).getTime() -
-          new Date(b.post?.createdAt || b.createdAt).getTime(),
+          new Date(b.post?.createdAt || b.createdAt).getTime() -
+          new Date(a.post?.createdAt || a.createdAt).getTime(),
         );
       });
       setNextCursor(data.nextCursor || null);
