@@ -107,7 +107,7 @@ export default function RoomShiftingPage(){
   {vehicles.filter(v=>vehicleCategory==='all'||/loader|लोडर/i.test(v.vehicleType)).length===0?<div className="rounded-2xl border bg-white p-8 text-center text-slate-600">{vehicleCategory==='loader'?'अहिले लोडर सूचीमा छैन। लोडरधनीले “आफ्नो गाडी थप्नुहोस्” बाट विवरण राख्न सक्नुहुन्छ।':'अहिले गाडी सूचीमा छैनन्। पछि फेरि प्रयास गर्नुहोस्।'}</div>:<div className="space-y-4">
    {vehicles.filter(v=>vehicleCategory==='all'||/loader|लोडर/i.test(v.vehicleType)).map(v=>{
     const selected=vehicleId===v.id;
-    return <article key={v.id} className={'overflow-hidden rounded-2xl border bg-white shadow-sm transition '+(selected?'border-red-400 ring-2 ring-red-100':'border-slate-200')}>
+    return <article key={v.id} className={'overflow-hidden rounded-xl border bg-white shadow-sm transition '+(selected?'border-red-300 ring-1 ring-red-100':'border-slate-200 hover:border-slate-300')}>
      <button type="button" onClick={()=>{setVehicleId(v.id);setShowFareForm(false);setQuote(null)}} aria-pressed={selected} className="block w-full text-left">
       <div className="grid grid-cols-[116px_minmax(0,1fr)] gap-4 p-3 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-5 sm:p-5">
        <div className="relative h-32 overflow-hidden rounded-xl bg-slate-100 sm:h-40">
@@ -125,7 +125,7 @@ export default function RoomShiftingPage(){
        </div>
       </div>
      </button>
-     <div className="border-t border-slate-100 px-4 py-3"><button type="button" onClick={()=>{setVehicleId(v.id);setShowFareForm(open=>selected?!open:true);setQuote(null)}} className="w-full rounded-xl bg-red-700 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-red-800">{selected&&showFareForm?'फारम बन्द गर्नुहोस्':'भाडा हेर्नुहोस्'}</button></div>
+     <div className="flex flex-wrap gap-2 border-t border-slate-100 px-3 py-3"><button type="button" onClick={()=>{setVehicleId(v.id);setShowFareForm(open=>selected?!open:true);setQuote(null)}} className="inline-flex min-h-9 flex-1 items-center justify-center rounded-lg bg-red-700 px-3 py-2 text-xs font-bold text-white hover:bg-red-800">{selected&&showFareForm?'फारम बन्द गर्नुहोस्':'भाडा हेर्नुहोस्'}</button>{phoneDetails[v.id]?<a href={'tel:'+phoneDetails[v.id]} className="inline-flex min-h-9 flex-1 items-center justify-center rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white"><Phone className="mr-1 h-3.5 w-3.5"/>{phoneDetails[v.id]}</a>:<button type="button" onClick={()=>revealPhone(v.id)} className="inline-flex min-h-9 flex-1 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"><Phone className="mr-1 h-3.5 w-3.5"/>फोन नम्बर</button>}</div>
      {selected&&showFareForm&&<div className="border-t border-slate-200 bg-slate-50/70 p-4 sm:p-5">
       <h3 className="mb-1 flex items-center gap-2 font-bold text-slate-900"><MapPin className="h-4 w-4 text-red-600"/> तपाईंको यात्रा विवरण</h3>
       <p className="mb-4 text-xs text-slate-500">तलका विवरण भरेपछि यही गाडीको अनुमानित भाडा देखिनेछ।</p>
@@ -162,14 +162,14 @@ export default function RoomShiftingPage(){
      <div className="border-t border-slate-100 px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
        <div className="flex items-center gap-2 text-sm text-slate-600"><Eye className="h-4 w-4"/>{v.phoneViewCount||0} पटक फोन नम्बर हेरियो <span className="ml-2"><Star className="mr-1 inline h-4 w-4 fill-amber-400 text-amber-400"/>{Number(v.averageRating||0).toFixed(1)} ({v.reviewCount||0} समीक्षा)</span></div>
-       {phoneDetails[v.id]?<a href={'tel:'+phoneDetails[v.id]} className="rounded-xl bg-green-700 px-4 py-2 text-sm font-bold text-white"><Phone className="mr-1 inline h-4 w-4"/>{phoneDetails[v.id]}</a>:<button type="button" onClick={()=>revealPhone(v.id)} className="rounded-xl bg-red-700 px-4 py-2 text-sm font-bold text-white"><Phone className="mr-1 inline h-4 w-4"/>फोन नम्बर हेर्नुहोस्</button>}
+       
       </div>
       <div className="mt-4 grid gap-2 sm:grid-cols-[130px_minmax(0,1fr)_auto] sm:items-end">
        <div className="text-xs font-semibold text-slate-600">रेटिङ दिनुहोस्
         <div className="mt-2 flex items-center gap-1" role="group" aria-label="१ देखि ५ स्टार रेटिङ">{[1,2,3,4,5].map(star=><button key={star} type="button" onClick={()=>setReviewDrafts(old=>({...old,[v.id]:{rating:star,comment:old[v.id]?.comment||''}}))} aria-label={star+' स्टार'} aria-pressed={(reviewDrafts[v.id]?.rating||5)===star} className="rounded p-0.5 focus:outline-none focus:ring-2 focus:ring-amber-400"><Star className={'h-7 w-7 '+(star<=(reviewDrafts[v.id]?.rating||5)?'fill-amber-400 text-amber-400':'text-slate-300')}/></button>)}</div>
        </div>
        <label className="text-xs font-semibold text-slate-600">समीक्षा<input maxLength={1000} value={reviewDrafts[v.id]?.comment||''} onChange={e=>setReviewDrafts(old=>({...old,[v.id]:{rating:old[v.id]?.rating||5,comment:e.target.value}}))} placeholder="आफ्नो अनुभव लेख्नुहोस्" className="mt-1 w-full rounded-lg border bg-white p-2.5 text-sm font-normal"/></label>
-       <button type="button" disabled={reviewBusy===v.id||!(reviewDrafts[v.id]?.comment||'').trim()} onClick={()=>submitReview(v.id)} className="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-bold text-red-700 disabled:opacity-40">{reviewBusy===v.id?'पठाउँदै…':'समीक्षा पठाउनुहोस्'}</button>
+       <button type="button" disabled={reviewBusy===v.id||!(reviewDrafts[v.id]?.comment||'').trim()} onClick={()=>submitReview(v.id)} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-40">{reviewBusy===v.id?'पठाउँदै…':'समीक्षा पठाउनुहोस्'}</button>
       </div>
       <p className="mt-3 text-xs font-bold text-slate-700">प्रयोगकर्ताहरूको समीक्षा ({(reviews[v.id]||[]).length})</p>
       {(reviews[v.id]||[]).map(r=><div key={r.id} className="mt-2 rounded-lg border border-slate-100 p-3"><div className="flex justify-between text-sm"><b>{r.reviewerName||'RoomKhoj प्रयोगकर्ता'}</b><span className="text-amber-500">{'★'.repeat(r.rating)}{'☆'.repeat(5-r.rating)}</span></div><p className="mt-1 text-sm text-slate-600">{r.comment}</p></div>)}
