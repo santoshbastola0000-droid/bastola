@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { LucideIcon } from "lucide-react";
 import {
   Clapperboard,
   Bell,
@@ -51,7 +52,7 @@ export function MobileMenuDrawer({
     { label: "Contact", href: "/contact", icon: MessageCircle },
   ];
 
-  const services = [
+  const services: Array<{ label: string; href: string; icon: LucideIcon; active?: boolean; comingSoon?: boolean }> = [
     { label: "Rooms", href: "/rooms", icon: Home },
     { label: "Room shifting", href: "/room-shifting", icon: Truck },
     { label: "Post a room", href: "/user/dashboard/rooms/create", icon: PlusCircle },
