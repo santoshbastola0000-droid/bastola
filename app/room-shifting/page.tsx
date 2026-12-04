@@ -153,6 +153,20 @@ export default function RoomShiftingPage(){
        <div className="mt-4 rounded-xl bg-red-50 p-4"><p className="text-sm text-slate-600">{quote.distanceKm} KM × रु. {quote.ratePerKm} + आधार शुल्क रु. {quote.baseFare}</p><p className="my-1 text-2xl font-black text-red-700">अनुमानित भाडा: रु. {Number(quote.estimatedFare).toLocaleString()}</p><p className="mb-3 text-xs text-slate-500">यो अनुमानित भाडा हो; अन्तिम रकम चालक/प्रशासनले पुष्टि गर्नेछ।</p><button type="button" disabled={busy||!pickup.trim()||!drop.trim()||!/^[+0-9\\s-]{7,16}$/.test(phone.trim())} onClick={book} className="w-full rounded-xl bg-red-700 p-3 font-bold text-white disabled:opacity-50">बुकिङ अनुरोध पठाउनुहोस्</button></div>
       </div>}
      </div>}
+
+     <div className="border-t border-slate-100 px-4 py-4 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+       <div className="flex items-center gap-2 text-sm text-slate-600"><Eye className="h-4 w-4"/>{v.phoneViewCount||0} पटक फोन नम्बर हेरियो <span className="ml-2"><Star className="mr-1 inline h-4 w-4 fill-amber-400 text-amber-400"/>{Number(v.averageRating||0).toFixed(1)} ({v.reviewCount||0} समीक्षा)</span></div>
+       {phoneDetails[v.id]?<a href={'tel:'+phoneDetails[v.id]} className="rounded-xl bg-green-700 px-4 py-2 text-sm font-bold text-white"><Phone className="mr-1 inline h-4 w-4"/>{phoneDetails[v.id]}</a>:<button type="button" onClick={()=>revealPhone(v.id)} className="rounded-xl bg-red-700 px-4 py-2 text-sm font-bold text-white"><Phone className="mr-1 inline h-4 w-4"/>फोन नम्बर हेर्नुहोस्</button>}
+      </div>
+      <div className="mt-4 grid gap-2 sm:grid-cols-[130px_minmax(0,1fr)_auto] sm:items-end">
+       <label className="text-xs font-semibold text-slate-600">रेटिङ<select value={reviewDrafts[v.id]?.rating||5} onChange={e=>setReviewDrafts(old=>({...old,[v.id]:{rating:Number(e.target.value),comment:old[v.id]?.comment||''}}))} className="mt-1 w-full rounded-lg border bg-white p-2 text-sm"><option value={5}>★★★★★ ५</option><option value={4}>★★★★☆ ४</option><option value={3}>★★★☆☆ ३</option><option value={2}>★★☆☆☆ २</option><option value={1}>★☆☆☆☆ १</option></select></label>
+       <label className="text-xs font-semibold text-slate-600">समीक्षा<input maxLength={1000} value={reviewDrafts[v.id]?.comment||''} onChange={e=>setReviewDrafts(old=>({...old,[v.id]:{rating:old[v.id]?.rating||5,comment:e.target.value}}))} placeholder="आफ्नो अनुभव लेख्नुहोस्" className="mt-1 w-full rounded-lg border bg-white p-2.5 text-sm font-normal"/></label>
+       <button type="button" disabled={reviewBusy===v.id||!(reviewDrafts[v.id]?.comment||'').trim()} onClick={()=>submitReview(v.id)} className="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-bold text-red-700 disabled:opacity-40">{reviewBusy===v.id?'पठाउँदै…':'समीक्षा पठाउनुहोस्'}</button>
+      </div>
+      <button type="button" onClick={()=>loadReviews(v.id)} className="mt-3 text-xs font-bold text-red-700">समीक्षाहरू हेर्नुहोस्</button>
+      {(reviews[v.id]||[]).slice(0,3).map(r=><div key={r.id} className="mt-2 rounded-lg border border-slate-100 p-3"><div className="flex justify-between text-sm"><b>{r.reviewerName}</b><span className="text-amber-500">{'★'.repeat(r.rating)}{'☆'.repeat(5-r.rating)}</span></div><p className="mt-1 text-sm text-slate-600">{r.comment}</p></div>)}
+     </div>
     </article>
    })}
   </div>}
