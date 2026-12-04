@@ -9,6 +9,7 @@ type Review={id:string;reviewerName:string;rating:number;comment:string;createdA
 
 export default function RoomShiftingPage(){
  const [vehicles,setVehicles]=useState<Vehicle[]>([]);
+ const [vehicleCategory,setVehicleCategory]=useState<'all'|'loader'>('all');
  const [vehicleId,setVehicleId]=useState('');
  const [showFareForm,setShowFareForm]=useState(false);
  const [phoneDetails,setPhoneDetails]=useState<Record<string,string>>({});
@@ -92,8 +93,9 @@ export default function RoomShiftingPage(){
   <header className="mb-6 flex items-center gap-3"><span className="rounded-2xl bg-red-50 p-3 text-red-700"><Truck className="h-7 w-7"/></span><div><h1 className="text-2xl font-black text-slate-900">Room Shifting</h1><p className="text-sm text-slate-600">गाडी छान्नुहोस्, यात्रा विवरण राख्नुहोस् र अनुमानित भाडा हेर्नुहोस्।</p></div></header>
   {message&&<p role="status" className="mb-4 rounded-xl bg-slate-100 p-3 text-sm">{message}</p>}
   <div className="mb-4 flex justify-end"><button type="button" onClick={()=>setShowAddVehicle(v=>!v)} className="rounded-full border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-700 shadow-sm hover:bg-red-50">＋ आफ्नो गाडी थप्नुहोस्</button></div>
-  {showAddVehicle&&<form onSubmit={submitVehicle} className="mb-5 grid gap-3 rounded-2xl border border-red-100 bg-white p-4 shadow-sm sm:grid-cols-2"><div className="sm:col-span-2"><h2 className="font-bold text-slate-900">आफ्नो गाडी दर्ता गर्नुहोस्</h2><p className="text-xs text-slate-500">विवरण पठाएपछि Admin ले जाँचेर स्वीकृत गर्नेछ।</p></div>
-   <label className="text-sm font-semibold">गाडीको प्रकार<input required maxLength={120} value={vehicleForm.vehicleType} onChange={e=>setVehicleForm(v=>({...v,vehicleType:e.target.value}))} placeholder="Pickup / Mini Truck" className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>
+  <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1"><button type="button" onClick={()=>setVehicleCategory('all')} className={'rounded-lg px-3 py-2.5 text-sm font-bold '+(vehicleCategory==='all'?'bg-white text-red-700 shadow-sm':'text-slate-600')}>सबै गाडी</button><button type="button" onClick={()=>setVehicleCategory('loader')} className={'rounded-lg px-3 py-2.5 text-sm font-bold '+(vehicleCategory==='loader'?'bg-white text-red-700 shadow-sm':'text-slate-600')}>लोडर सूची</button></div>
+  {showAddVehicle&&<form onSubmit={submitVehicle} className="mb-5 grid gap-3 rounded-2xl border border-red-100 bg-white p-4 shadow-sm sm:grid-cols-2"><div className="sm:col-span-2"><h2 className="font-bold text-slate-900">आफ्नो गाडी दर्ता गर्नुहोस्</h2><p className="text-xs text-slate-500">लोडर वा अन्य गाडीको विवरण पठाउनुहोस्। Admin ले जाँचेर स्वीकृत गरेपछि सम्बन्धित सूचीमा देखिनेछ।</p></div>
+   <label className="text-sm font-semibold">गाडीको प्रकार<input required maxLength={120} value={vehicleForm.vehicleType} onChange={e=>setVehicleForm(v=>({...v,vehicleType:e.target.value}))} placeholder="Loader / लोडर / Pickup / Mini Truck" className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>
    <label className="text-sm font-semibold">गाडीधनी/सेवा प्रदायक<input value={vehicleForm.providerName} onChange={e=>setVehicleForm(v=>({...v,providerName:e.target.value}))} placeholder="नाम" className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>
    <label className="text-sm font-semibold">फोन नम्बर<input required value={vehicleForm.phone} onChange={e=>setVehicleForm(v=>({...v,phone:e.target.value}))} placeholder="98XXXXXXXX" className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>
    <label className="text-sm font-semibold">प्रति KM भाडा (रु.)<input required type="number" min="1" step="0.01" value={vehicleForm.ratePerKm} onChange={e=>setVehicleForm(v=>({...v,ratePerKm:e.target.value}))} className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>
@@ -102,8 +104,8 @@ export default function RoomShiftingPage(){
    <label className="text-sm font-semibold sm:col-span-2">थप विवरण (वैकल्पिक)<textarea value={vehicleForm.description} onChange={e=>setVehicleForm(v=>({...v,description:e.target.value}))} className="mt-1 w-full rounded-xl border p-3 font-normal" placeholder="क्षमता, सामान बोक्ने विवरण आदि"/></label>
    <div className="flex gap-2 sm:col-span-2"><button disabled={busy} className="flex-1 rounded-xl bg-red-700 p-3 font-bold text-white disabled:opacity-50">{busy?'पठाउँदै…':'गाडी विवरण पठाउनुहोस्'}</button><button type="button" onClick={()=>setShowAddVehicle(false)} className="rounded-xl border px-4 py-3 text-sm">बन्द</button></div>
   </form>}
-  {vehicles.length===0?<div className="rounded-2xl border bg-white p-8 text-center text-slate-600">अहिले गाडी सूचीमा छैनन्। पछि फेरि प्रयास गर्नुहोस्।</div>:<div className="space-y-4">
-   {vehicles.map(v=>{
+  {vehicles.filter(v=>vehicleCategory==='all'||/loader|लोडर/i.test(v.vehicleType)).length===0?<div className="rounded-2xl border bg-white p-8 text-center text-slate-600">{vehicleCategory==='loader'?'अहिले लोडर सूचीमा छैन। लोडरधनीले “आफ्नो गाडी थप्नुहोस्” बाट विवरण राख्न सक्नुहुन्छ।':'अहिले गाडी सूचीमा छैनन्। पछि फेरि प्रयास गर्नुहोस्।'}</div>:<div className="space-y-4">
+   {vehicles.filter(v=>vehicleCategory==='all'||/loader|लोडर/i.test(v.vehicleType)).map(v=>{
     const selected=vehicleId===v.id;
     return <article key={v.id} className={'overflow-hidden rounded-2xl border bg-white shadow-sm transition '+(selected?'border-red-400 ring-2 ring-red-100':'border-slate-200')}>
      <button type="button" onClick={()=>{setVehicleId(v.id);setShowFareForm(false);setQuote(null)}} aria-pressed={selected} className="block w-full text-left">
