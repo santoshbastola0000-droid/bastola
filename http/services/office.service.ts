@@ -53,7 +53,19 @@ const unwrap = <T,>(response: { data: T | { data: T } }): T => {
   return payload && typeof payload === 'object' && 'data' in payload ? (payload as { data: T }).data : payload as T;
 };
 export const officeService = {
-  myLatestRoomChatForm: async () => unwrap<{ form: MyRoomChatForm | null }>(await privateApi.get('/office/chat-forms/my-latest-room-chat-form')),
+  myLatestRoomChatForm: async () => unwrap<{ form: MyRoomChatForm | null }>(await privateApi.get('/office/chat-forms/my-latest-room')),
+  myRequirements: async () => {
+    const { form } = await unwrap<{ form: MyRoomChatForm | null }>(await privateApi.get('/office/chat-forms/my-latest-room'));
+    return { client: form ? { name: form.name, phone: form.phone, notes: form.details || '', requirements: form.requirements } : null,
+      name: form?.name || '', phone: form?.phone || '' };
+  },
+  saveMyRequirements: async (data: { clientName: string; clientPhone: string; notes: string; requirements: RoomCustomerRequirements }) => {
+    return privateApi.post('/office/chat-forms', {
+      service: 'ROOM', name: data.clientName, phone: data.clientPhone,
+      location: data.requirements.city || 'Pokhara', details: data.notes || '',
+      requirements: data.requirements, requestKey: crypto.randomUUID(),
+    });
+  },
   submitRoomChatForm: async (data: { service:'ROOM'; name:string; phone:string; location:string; details:string; requirements:RoomCustomerRequirements; requestKey:string }) => privateApi.post('/office/chat-forms',data),
   updateRoomChatForm: async (id:string,data: { service:'ROOM'; name:string; phone:string; location:string; details:string; requirements:RoomCustomerRequirements }) => privateApi.patch('/office/chat-forms/'+id,data),
   matchingRooms: async (q = '',clientId?: string,page = 0) => unwrap<{ rooms: MatchedRoom[]; total: number }>(await privateApi.get('/office/matching-rooms',{params:{q,clientId,page}})),
