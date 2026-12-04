@@ -47,7 +47,23 @@ export default function RoomShiftingPage(){
   finally{setBusy(false)}
  }
 
- async function calculate(){
+
+ async function revealPhone(id:string){
+  try{const response=await privateApi.post('/room-shifting/vehicles/'+id+'/phone');const data=response.data?.data??response.data;setPhoneDetails(old=>({...old,[id]:data.phone}));}
+  catch(error:any){setMessage(error?.response?.data?.message||'फोन नम्बर देखाउन सकिएन।')}
+ }
+ async function loadReviews(id:string){
+  try{const response=await privateApi.get('/room-shifting/vehicles/'+id+'/reviews');const data=response.data?.data??response.data;setReviews(old=>({...old,[id]:Array.isArray(data)?data:[]}));}
+  catch{}
+ }
+ async function submitReview(id:string){
+  const draft=reviewDrafts[id]||{rating:5,comment:''};if(!draft.comment.trim())return;
+  setReviewBusy(id);
+  try{const response=await privateApi.post('/room-shifting/vehicles/'+id+'/reviews',draft);const item=response.data?.data??response.data;setReviews(old=>({...old,[id]:[item,...(old[id]||[])]}));setReviewDrafts(old=>({...old,[id]:{rating:5,comment:''}}));}
+  catch(error:any){setMessage(error?.response?.data?.message||'समीक्षा पठाउन सकिएन। लगइन गरेर प्रयास गर्नुहोस्।')}
+  finally{setReviewBusy('')}
+ }
+\n async function calculate(){
   if(!vehicleId||!km||Number(km)<=0)return;
   setBusy(true);
   try{
