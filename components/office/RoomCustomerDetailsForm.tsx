@@ -47,8 +47,8 @@ export function RoomCustomerDetailsForm({onClose}:{onClose:()=>void}) {
    setSaved(true);setTimeout(()=>onClose(),900);
   }catch(e){setError(officeError(e));}finally{setSaving(false);}
  }
- return <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="room-customer-form-title">
-  <form onSubmit={submit} className="max-h-[92dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-t-2xl bg-white p-4 text-slate-900 shadow-2xl sm:rounded-2xl sm:p-6">
+ return <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/55 px-0 pb-4 pt-[4vh] sm:px-4 sm:pt-[5vh]" role="dialog" aria-modal="true" aria-labelledby="room-customer-form-title">
+  <form onSubmit={submit} className="max-h-[88dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-t-2xl bg-white p-4 text-slate-900 shadow-2xl sm:rounded-2xl sm:p-6">
    <div className="flex items-start justify-between gap-3"><div><h2 id="room-customer-form-title" className="text-lg font-bold">आफ्नो विवरण भर्नुहोस्</h2><p className="mt-1 text-xs text-slate-500">तपाईंको विवरण सुरक्षित रूपमा तपाईंको खातासँग जोडिन्छ र Reception को Saved Clients मा देखिन्छ।</p></div><button type="button" onClick={onClose} className="rounded-lg border px-3 py-1.5 text-sm">बन्द</button></div>
    {loading?<p className="py-4 text-sm">पहिलेका विवरण खोज्दै…</p>:<>
     <section className="space-y-3"><h3 className="font-semibold">१. व्यक्तिगत तथा सम्पर्क विवरण</h3><div className="grid gap-3 sm:grid-cols-2">
