@@ -62,7 +62,7 @@ export function RoomCustomerDetailsForm({onClose,adminMode=false,onSaved}:{onClo
   <form onSubmit={submit} className="max-h-[88dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-t-2xl bg-white p-4 text-slate-900 shadow-2xl sm:rounded-2xl sm:p-6">
    <div className="flex items-start justify-between gap-3"><div><h2 id="room-customer-form-title" className="text-lg font-bold">आफ्नो विवरण भर्नुहोस्</h2><p className="mt-1 text-xs text-slate-500">{adminMode?'Admin बाट ग्राहकको विवरण भरेर Saved Clients मा सुरक्षित गर्नुहोस्।':'तपाईंको विवरण सुरक्षित रूपमा तपाईंको खातासँग जोडिन्छ र Reception को Saved Clients मा देखिन्छ।'}</p></div><button type="button" onClick={onClose} className="rounded-lg border px-3 py-1.5 text-sm">बन्द</button></div>
    {loading?<p className="py-4 text-sm">पहिलेका विवरण खोज्दै…</p>:<>
-    <section className="space-y-3"><h3 className="font-semibold">१. व्यक्तिगत तथा सम्पर्क विवरण</h3><p className="text-[11px] text-slate-500">{adminMode?'ग्राहकले दिएको विवरण भर्नुहोस्।':'तपाईंको प्रोफाइलमा भएको नाम, फोन र ठेगाना यहाँ स्वतः भरिन्छ। आवश्यक परे सच्याउन सक्नुहुन्छ।'}</p><div className="grid gap-3 sm:grid-cols-2">
+    <section className="space-y-3"><h3 className="font-semibold">१. व्यक्तिगत तथा सम्पर्क विवरण</h3><p className="text-[11px] text-slate-500">{adminMode?'ग्राहकले दिएको विवरण भर्नुहोस्।':'नाम र फोन नम्बर मात्र अनिवार्य छन्। बाँकी सबै विवरण ऐच्छिक हुन्; पछि पनि भर्न सक्नुहुन्छ।'}</p><div className="grid gap-3 sm:grid-cols-2">
      <label className="text-xs font-medium">पूरा नाम<input required maxLength={180} className={field} value={form.name} onChange={e=>set('name',e.target.value)}/></label>
      <label className="text-xs font-medium">फोन नम्बर<input required maxLength={30} className={field} value={form.phone} onChange={e=>set('phone',e.target.value)}/></label>
      <label className="text-xs font-medium sm:col-span-2">हाल बसिरहेको ठेगाना<input maxLength={200} className={field} value={form.currentAddress} onChange={e=>set('currentAddress',e.target.value)} placeholder="टोल/एरिया, सहर"/></label>
@@ -75,7 +75,7 @@ export function RoomCustomerDetailsForm({onClose,adminMode=false,onSaved}:{onClo
      <label className="text-xs font-medium">हालको कोठा छोड्ने/भाडा सकिने मिति<input type="date" className={field} value={form.rentalEndsOn} onChange={e=>set('rentalEndsOn',e.target.value)}/></label>
     </div></section>
     <section className="space-y-3 border-t pt-3"><h3 className="font-semibold">३. चाहिएको कोठाको विवरण</h3><div className="grid gap-3 sm:grid-cols-2">
-     <label className="text-xs font-medium">सहर<input required maxLength={100} className={field} value={form.city} onChange={e=>set('city',e.target.value)}/></label>
+     <label className="text-xs font-medium">सहर<input maxLength={100} className={field} value={form.city} onChange={e=>set('city',e.target.value)}/></label>
      <label className="text-xs font-medium">मनपर्ने एरिया<input maxLength={100} className={field} value={form.area} onChange={e=>set('area',e.target.value)}/></label>
      <label className="text-xs font-medium">कोठाको प्रकार<select className={field} value={form.roomType} onChange={e=>set('roomType',e.target.value)}><option value="ANY">जुनसुकै</option><option value="SINGLE">Single room</option><option value="FLAT">Flat</option><option value="HOSTEL">Hostel</option></select></label>
      <label className="text-xs font-medium">बस्ने मानिस<input type="number" min="1" max="100" className={field} value={form.people} onChange={e=>set('people',e.target.value)}/></label>
