@@ -1,197 +1,41 @@
 "use client";
-
+import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
-import {
-  Clapperboard,
-  Bell,
-  BriefcaseBusiness,
-  Compass,
-  Gamepad2,
-  Info,
-  House,
-  UsersRound,
-  Building2,
-  ChevronRight,
-  ClipboardList,
-  Gift,
-  Home,
-  Keyboard,
-  LayoutDashboard,
-  MessageCircle,
-  PlusCircle,
-  Settings2,
-  Truck,
-  UserRound,
-  Wallet,
-  X,
-} from "lucide-react";
-
-export function MobileMenuDrawer({
-  open,
-  onClose,
-  userName,
-}: {
-  open: boolean;
-  onClose: () => void;
-  userName?: string | null;
-}) {
-  if (!open) return null;
-
-  const mainLinks = [
-    { label: "Home", href: "/", icon: House },
-    { label: "Feed", href: "/feed", icon: Home },
-    { label: "Room", href: "/rooms", icon: Building2 },
-    { label: "Reels", href: "/reels", icon: Clapperboard },
-    { label: "Messages", href: "/messages", icon: MessageCircle },
-    { label: "Profile", href: "/user/dashboard/profile", icon: UserRound },
-    { label: "Browse Rooms", href: "/rooms", icon: Compass },
-    { label: "Find Jobs", href: "/jobs", icon: BriefcaseBusiness },
-    { label: "Game", href: "/games", icon: Gamepad2 },
-    { label: "About", href: "/about", icon: Info },
-    { label: "Contact", href: "/contact", icon: MessageCircle },
-  ];
-
-  const services = [
-    { label: "Rooms", href: "/rooms", icon: Home },
-    { label: "Room shifting", icon: Truck, comingSoon: true },
-    { label: "Post a room", href: "/user/dashboard/rooms/create", icon: PlusCircle },
-    { label: "Find jobs", href: "/jobs", icon: BriefcaseBusiness, active: true },
-    { label: "Messages", href: "/messages", icon: MessageCircle },
-    { label: "My rooms", href: "/user/dashboard/rooms", icon: Building2 },
-    { label: "Wallet", href: "/user/dashboard/wallet", icon: Wallet },
-    { label: "Dashboard", href: "/user/dashboard", icon: LayoutDashboard },
-    { label: "Typing practice", href: "/typing", icon: Keyboard },
-    { label: "Post a job", href: "/jobs/post", icon: BriefcaseBusiness },
-    { label: "Referrals", href: "/user/dashboard/referrals", icon: Gift },
-    { label: "Room requests", href: "/user/dashboard/room-requests", icon: ClipboardList },
-  ];
-
-  return (
-    <div className="fixed inset-0 z-[260] bg-black/40" onClick={onClose}>
-      <aside
-        className="ml-auto flex h-full w-[94%] max-w-[440px] flex-col overflow-hidden border-l border-slate-200 bg-slate-50 shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="shrink-0 border-b border-slate-200 bg-white px-5 py-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="text-[22px] font-black leading-tight text-slate-950">Menu</div>
-              <div className="mt-2 text-[13px] font-semibold text-slate-500">
-                Your home. Your services. RoomKhoj.
-              </div>
-            </div>
-            <button
-              onClick={onClose}
-              aria-label="Close menu"
-              className="rounded-full p-2 text-slate-600 transition hover:bg-slate-100"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-4">
-          <Link
-            href="/user/dashboard/profile"
-            onClick={onClose}
-            className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-          >
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-slate-200 text-lg font-bold text-slate-600">
-              {String(userName || "R").slice(0, 2).toUpperCase()}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[19px] font-black text-slate-950">
-                {userName || "RoomKhoj User"}
-              </div>
-              <div className="mt-1 text-[14px] font-semibold text-slate-500">View your profile</div>
-            </div>
-            <ChevronRight className="h-6 w-6 shrink-0 text-slate-400" />
-          </Link>
-
-          <Link
-            href="/user/dashboard/wallet"
-            onClick={onClose}
-            className="mt-4 flex items-center gap-4 rounded-2xl border border-red-100 bg-red-50 p-4"
-          >
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-red-600 text-white">
-              <Wallet className="h-7 w-7" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-[14px] font-bold text-slate-600">Wallet balance</div>
-              <div className="mt-1 text-[15px] font-black text-slate-950">Open wallet</div>
-            </div>
-            <ChevronRight className="h-6 w-6 shrink-0 text-red-600" />
-          </Link>
-
-          <div className="mt-6 text-[20px] font-black text-slate-950">Main menu</div>
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            {mainLinks.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link key={item.label} href={item.href} onClick={onClose}>
-                  <div className="flex min-h-[96px] flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 text-slate-950 shadow-sm transition hover:bg-slate-50">
-                    <Icon className="h-7 w-7" />
-                    <div className="text-[16px] font-black leading-tight">{item.label}</div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-
-          <div className="mt-6 text-[20px] font-black text-slate-950">Your services</div>
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            {services.map((item) => {
-              const Icon = item.icon;
-              const card = (
-                <div
-                  className={`relative flex min-h-[132px] flex-col justify-between rounded-2xl border p-4 shadow-sm transition ${
-                    item.active
-                      ? "border-red-200 bg-red-50 text-red-700"
-                      : "border-slate-200 bg-white text-slate-950"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <Icon className="h-7 w-7" />
-                    {item.comingSoon && (
-                      <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-700">
-                        Coming soon
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[17px] font-black leading-tight">{item.label}</div>
-                </div>
-              );
-
-              if (!item.href || item.comingSoon) {
-                return <div key={item.label}>{card}</div>;
-              }
-
-              return (
-                <Link key={item.label} href={item.href} onClick={onClose}>
-                  {card}
-                </Link>
-              );
-            })}
-          </div>
-
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <Link
-              href="/notifications"
-              onClick={onClose}
-              className="flex min-h-[76px] items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 font-bold shadow-sm"
-            >
-              <Bell className="h-5 w-5" /> Notifications
-            </Link>
-            <Link
-              href="/user/dashboard/profile"
-              onClick={onClose}
-              className="flex min-h-[76px] items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 font-bold shadow-sm"
-            >
-              <Settings2 className="h-5 w-5" /> Settings
-            </Link>
-          </div>
-        </div>
-      </aside>
-    </div>
-  );
+import {useRouter} from "next/navigation";
+import {Bell,BriefcaseBusiness,Building2,ChevronDown,ChevronRight,Clapperboard,ClipboardList,Gamepad2,Gift,Home,Keyboard,LayoutDashboard,Loader2,LogOut,MessageCircle,PlusCircle,Settings,Truck,UserRound,UsersRound,Wallet,X,CircleHelp} from "lucide-react";
+import {useUserStore} from "@/stores/user-store";
+import {useLogout} from "@/hooks/useLogout";
+import {api} from "@/http/api/api";
+import {privateApi} from "@/http/api/privateApi";
+import useTokenStore from "@/store";
+import {useLanguage} from "@/components/providers/LanguageProvider";
+import {LanguageSwitcher} from "@/components/LanguageSwitcher";
+import {AuthButtons} from "@/components/AuthButtons";
+import {UserAvatar} from "@/components/UserAvatar";
+import {walletService} from "@/http/services/wallet.service";
+type Account={id:string;name:string;email:string};
+export function MobileMenuDrawer({open,onClose,userName}:{open:boolean;onClose:()=>void;userName?:string|null}){
+ const {user,setUser,clearUser}=useUserStore();const {setToken,clearToken}=useTokenStore();const {logout}=useLogout();const {language}=useLanguage();const router=useRouter();
+ const [accounts,setAccounts]=useState<Account[]>([]),[switching,setSwitching]=useState<string|null>(null),[all,setAll]=useState(false),[balance,setBalance]=useState<number|null>(null);
+ const label=(en:string,ne:string)=>language==="ne"?ne:en;
+ const services=useMemo(()=>[
+  ["Feed", "फिड",Home,"/feed"],["Room","कोठा",Building2,"/rooms"],["Reels","रिल्स",Clapperboard,"/reels"],["Profile","प्रोफाइल",UserRound,"/user/dashboard/profile"],["Room shifting","कोठा सार्ने सेवा",Truck,"/room-shifting"],["Post a room","कोठा पोस्ट गर्नुहोस्",PlusCircle,"/user/dashboard/rooms/create"],["Find jobs","जागिर खोज्नुहोस्",BriefcaseBusiness,"/jobs"],["Messages","सन्देशहरू",MessageCircle,"/messages"],["My rooms","मेरा कोठाहरू",Building2,"/user/dashboard/rooms"],["Wallet","वालेट",Wallet,"/user/dashboard/wallet"],["Dashboard","ड्यासबोर्ड",LayoutDashboard,"/user/dashboard"],["Game","गेम",Gamepad2,"/games"],["Typing practice","टाइपिङ सिक्नुहोस्",Keyboard,"/typing"],["Post a job","जागिर पोस्ट गर्नुहोस्",BriefcaseBusiness,"/jobs/post"],["Referrals","रेफरल",Gift,"/user/dashboard/referrals"],["Room requests","कोठाको अनुरोध",ClipboardList,"/user/dashboard/room-requests"]
+ ],[language]);
+ useEffect(()=>{if(!open)return;try{const stored=JSON.parse(localStorage.getItem("roomkhoj_known_accounts")||"[]") as Account[];const current=user?.id&&user?.email?[{id:String(user.id),name:String(user.name||"RoomKhoj user"),email:String(user.email).toLowerCase()}]:[];const merged=[...current,...stored.filter(a=>a?.email&&a.email.toLowerCase()!==String(user?.email||"").toLowerCase())].slice(0,5);setAccounts(merged);localStorage.setItem("roomkhoj_known_accounts",JSON.stringify(merged));}catch{setAccounts([])}},[open,user?.id,user?.name,user?.email]);
+ useEffect(()=>{if(!open||!user)return;let active=true;walletService.getBalance().then(v=>{if(active)setBalance(Number(v?.balance??0))}).catch(()=>{if(active)setBalance(null)});return()=>{active=false}},[open,user]);
+ const others=accounts.filter(a=>a.email.toLowerCase()!==String(user?.email||"").toLowerCase());
+ const switchAccount=async(a:Account)=>{setSwitching(a.id);try{const res=await api.post("/user/account-switch",{userId:a.id});const token=res.data?.data?.accessToken;if(!token)throw Error("Missing token");setToken(token);privateApi.defaults.headers.common.Authorization=`Bearer ${token}`;const response=await privateApi.get("/user/active");if(!response.data?.data)throw Error("Missing user");setUser(response.data.data);onClose();router.refresh()}catch{onClose();window.location.assign(`/auth/login?add_account=1&email=${encodeURIComponent(a.email)}`)}finally{setSwitching(null)}};
+ const addAccount=()=>{clearToken();clearUser();onClose();window.location.assign("/auth/login?add_account=1")};
+ if(!open)return null;
+ return <div className="fixed inset-0 z-[10000] bg-black/40" onClick={onClose}><aside onClick={e=>e.stopPropagation()} className="ml-auto flex h-[100dvh] w-[94vw] max-w-[440px] flex-col overflow-hidden border-l border-slate-200 bg-slate-50 shadow-2xl">
+ <div className="shrink-0 border-b border-slate-200 bg-white px-5 py-4"><div className="flex items-start justify-between gap-3"><div><h2 className="text-[22px] font-black text-slate-950">{label("Menu","मेनु")}</h2><p className="mt-2 text-[13px] font-semibold text-slate-500">{label("Your home. Your services. RoomKhoj.","तपाईंको घर, तपाईंका सेवाहरू — RoomKhoj।")}</p></div><button onClick={onClose} aria-label="Close menu" className="rounded-full p-2 text-slate-600 hover:bg-slate-100"><X className="h-5 w-5"/></button></div></div>
+ <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-4">
+ {user?<Link href="/user/dashboard/profile" onClick={onClose} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><UserAvatar user={user} className="h-12 w-12 shrink-0"/><span className="min-w-0 flex-1"><span className="block truncate text-base font-bold text-slate-950">{user.name||userName||label("My profile","मेरो प्रोफाइल")}</span><span className="mt-1 block truncate text-xs text-slate-500">{user.email||label("View your profile","आफ्नो प्रोफाइल हेर्नुहोस्")}</span></span><ChevronRight className="h-5 w-5 text-slate-400"/></Link>:<div className="rounded-2xl border bg-white p-4"><p className="mb-3 font-bold">{label("Welcome to RoomKhoj","RoomKhoj मा स्वागत छ")}</p><AuthButtons variant="mobile"/></div>}
+ {user&&<Link href="/user/dashboard/wallet" onClick={onClose} className="mt-3 flex items-center gap-3 rounded-2xl border border-red-100 bg-red-50 p-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-600 text-white"><Wallet className="h-5 w-5"/></span><span className="flex-1"><span className="block text-xs text-slate-600">{label("Wallet balance","वालेट मौज्दात")}</span><b className="text-slate-950">{balance===null?label("Open wallet","वालेट खोल्नुहोस्"):`रु ${balance.toLocaleString("en-NP")}`}</b></span><ChevronRight className="h-5 w-5 text-red-600"/></Link>}
+ <h3 className="mb-3 mt-6 text-base font-bold text-slate-950">{label("Your services","तपाईंका सेवाहरू")}</h3><div id="roomkhoj-service-tiles" className="grid grid-cols-2 gap-3">{(all?services:services.slice(0,9)).map(([en,ne,Icon,href]:any)=><Link key={en} href={href} onClick={onClose} className="flex min-h-[132px] flex-col items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-slate-950 shadow-sm hover:border-red-200 hover:bg-red-50/50"><Icon className="h-7 w-7"/><span className="text-[15px] font-black leading-snug">{label(en,ne)}</span></Link>)}</div>
+ <button onClick={()=>setAll(v=>!v)} aria-expanded={all} aria-controls="roomkhoj-service-tiles" className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border bg-white py-3 text-sm font-bold shadow-sm">{all?label("See less","कम हेर्नुहोस्"):label("See more","थप हेर्नुहोस्")}<ChevronDown className={`h-4 w-4 ${all?"rotate-180":""}`}/></button>
+ <div className="mt-6 grid grid-cols-2 gap-3"><details className="group rounded-2xl border bg-white p-3 shadow-sm"><summary className="flex min-h-[72px] cursor-pointer list-none items-center gap-3 font-bold"><CircleHelp className="h-6 w-6"/><span className="flex-1 text-sm">{label("Help & support","सहयोग र सम्पर्क")}</span><ChevronDown className="h-5 w-5 group-open:rotate-180"/></summary><div className="space-y-2 pt-2"><Link href="/contact" onClick={onClose} className="block rounded-xl bg-slate-50 p-3 text-sm">{label("Contact RoomKhoj","RoomKhoj लाई सम्पर्क")}</Link><Link href="/about" onClick={onClose} className="block rounded-xl bg-slate-50 p-3 text-sm">{label("About RoomKhoj","RoomKhojको बारेमा")}</Link></div></details><details className="group rounded-2xl border bg-white p-3 shadow-sm"><summary className="flex min-h-[72px] cursor-pointer list-none items-center gap-3 font-bold"><Settings className="h-6 w-6"/><span className="flex-1 text-sm">{label("Settings & preferences","सेटिङ र प्राथमिकता")}</span><ChevronDown className="h-5 w-5 group-open:rotate-180"/></summary><div className="space-y-2 pt-2">{user&&<Link href="/user/dashboard/preferences" onClick={onClose} className="block rounded-xl bg-slate-50 p-3 text-sm">{label("My preferences","मेरा प्राथमिकता")}</Link>}<div className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-sm"><span>{label("Language","भाषा")}</span><LanguageSwitcher/></div></div></details></div>
+ {user&&<section className="mt-4 rounded-2xl border bg-white p-4 shadow-sm"><div className="flex items-center gap-2"><UsersRound className="h-5 w-5 text-slate-500"/><b>{label("Switch account","अकाउन्ट बदल्नुहोस्")}</b></div><div className="mt-3 space-y-2">{others.map(a=><button key={a.id||a.email} onClick={()=>void switchAccount(a)} disabled={switching===a.id} className="flex w-full items-center gap-3 rounded-xl bg-slate-50 p-3 text-left hover:bg-slate-100 disabled:opacity-60"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-200 font-bold">{a.name?.slice(0,1)?.toUpperCase()||"R"}</span><span className="min-w-0 flex-1"><b className="block truncate text-sm">{a.name}</b><span className="block truncate text-xs text-slate-500">{a.email}</span></span>{switching===a.id&&<Loader2 className="h-4 w-4 animate-spin"/>}</button>)}<button onClick={addAccount} className="flex w-full items-center gap-3 rounded-xl border border-dashed border-slate-300 p-3 text-left text-sm font-semibold"><PlusCircle className="h-5 w-5"/>{label("Add another account","अर्को अकाउन्ट थप्नुहोस्")}</button></div></section>}
+ {user&&<button onClick={async()=>{onClose();await logout()}} className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white"><LogOut className="h-5 w-5"/>{label("Logout","लगआउट")}</button>}
+ </div></aside></div>;
 }
