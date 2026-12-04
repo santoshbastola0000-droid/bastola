@@ -20,12 +20,12 @@ const blank = (user:any) => ({
  currentAddress:profileAddress(user),currentRoomRent:'',vehicle:'NONE',
  facilities:[] as string[],occupancy:'ANY',livingArrangement:'ANY',hasPets:'NO',petDetails:''
 });
-export function RoomCustomerDetailsForm({onClose}:{onClose:()=>void}) {
+export function RoomCustomerDetailsForm({onClose,adminMode=false,onSaved}:{onClose:()=>void;adminMode?:boolean;onSaved?:()=>void}) {
  const user=useUserStore(s=>s.user);
  const [form,setForm]=useState<any>(()=>blank(user));
  const [existing,setExisting]=useState<MyRoomChatForm|null>(null);
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[saved,setSaved]=useState(false);
- useEffect(()=>{let active=true;officeService.myLatestRoomChatForm().then(({form:f})=>{if(!active||!f)return;setExisting(f);setForm({
+ useEffect(()=>{if(adminMode){setLoading(false);return;}let active=true;officeService.myLatestRoomChatForm().then(({form:f})=>{if(!active||!f)return;setExisting(f);setForm({
  ...blank(user),name:f.name||user?.name||'',phone:f.phone||user?.phone||user?.phoneNumber||'',location:f.location||profileCity(user),details:f.details||'',
  city:f.requirements?.city||profileCity(user),area:f.requirements?.area||'',roomType:f.requirements?.roomType||'ANY',
  people:String(f.requirements?.people||1),minRent:String(f.requirements?.minRent??0),maxRent:String(f.requirements?.maxRent||''),
@@ -52,16 +52,17 @@ export function RoomCustomerDetailsForm({onClose}:{onClose:()=>void}) {
    };
    const payload={service:'ROOM' as const,name:form.name.trim(),phone:form.phone.trim(),location:form.location.trim(),details:form.details.trim(),requirements};
    if(!payload.name||!payload.phone||!payload.location||!requirements.city||!requirements.maxRent)throw new Error('नाम, फोन, हालको स्थान, सहर र अधिकतम बजेट भर्नुहोस्।');
-   if(existing)await officeService.updateRoomChatForm(existing.id,payload);
+   if(adminMode){await officeService.saveClient({clientName:payload.name,clientPhone:payload.phone,notes:payload.details,requirements});onSaved?.();}
+   else if(existing)await officeService.updateRoomChatForm(existing.id,payload);
    else await officeService.submitRoomChatForm({...payload,requestKey:crypto.randomUUID()});
    setSaved(true);setTimeout(()=>onClose(),900);
   }catch(e){setError(officeError(e));}finally{setSaving(false);}
  }
  return <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/55 px-0 pb-4 pt-[4vh] sm:px-4 sm:pt-[5vh]" role="dialog" aria-modal="true" aria-labelledby="room-customer-form-title">
   <form onSubmit={submit} className="max-h-[88dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-t-2xl bg-white p-4 text-slate-900 shadow-2xl sm:rounded-2xl sm:p-6">
-   <div className="flex items-start justify-between gap-3"><div><h2 id="room-customer-form-title" className="text-lg font-bold">आफ्नो विवरण भर्नुहोस्</h2><p className="mt-1 text-xs text-slate-500">तपाईंको विवरण सुरक्षित रूपमा तपाईंको खातासँग जोडिन्छ र Reception को Saved Clients मा देखिन्छ।</p></div><button type="button" onClick={onClose} className="rounded-lg border px-3 py-1.5 text-sm">बन्द</button></div>
+   <div className="flex items-start justify-between gap-3"><div><h2 id="room-customer-form-title" className="text-lg font-bold">आफ्नो विवरण भर्नुहोस्</h2><p className="mt-1 text-xs text-slate-500">{adminMode?'Admin बाट ग्राहकको विवरण भरेर Saved Clients मा सुरक्षित गर्नुहोस्।':'तपाईंको विवरण सुरक्षित रूपमा तपाईंको खातासँग जोडिन्छ र Reception को Saved Clients मा देखिन्छ।'}</p></div><button type="button" onClick={onClose} className="rounded-lg border px-3 py-1.5 text-sm">बन्द</button></div>
    {loading?<p className="py-4 text-sm">पहिलेका विवरण खोज्दै…</p>:<>
-    <section className="space-y-3"><h3 className="font-semibold">१. व्यक्तिगत तथा सम्पर्क विवरण</h3><p className="text-[11px] text-slate-500">तपाईंको प्रोफाइलमा भएको नाम, फोन र ठेगाना यहाँ स्वतः भरिन्छ। आवश्यक परे सच्याउन सक्नुहुन्छ।</p><div className="grid gap-3 sm:grid-cols-2">
+    <section className="space-y-3"><h3 className="font-semibold">१. व्यक्तिगत तथा सम्पर्क विवरण</h3><p className="text-[11px] text-slate-500">{adminMode?'ग्राहकले दिएको विवरण भर्नुहोस्।':'तपाईंको प्रोफाइलमा भएको नाम, फोन र ठेगाना यहाँ स्वतः भरिन्छ। आवश्यक परे सच्याउन सक्नुहुन्छ।'}</p><div className="grid gap-3 sm:grid-cols-2">
      <label className="text-xs font-medium">पूरा नाम<input required maxLength={180} className={field} value={form.name} onChange={e=>set('name',e.target.value)}/></label>
      <label className="text-xs font-medium">फोन नम्बर<input required maxLength={30} className={field} value={form.phone} onChange={e=>set('phone',e.target.value)}/></label>
      <label className="text-xs font-medium sm:col-span-2">हाल बसिरहेको ठेगाना<input maxLength={200} className={field} value={form.currentAddress} onChange={e=>set('currentAddress',e.target.value)} placeholder="टोल/एरिया, सहर"/></label>
@@ -92,8 +93,8 @@ export function RoomCustomerDetailsForm({onClose}:{onClose:()=>void}) {
     <label className="block border-t pt-3 text-xs font-medium">थप आवश्यकता/जानकारी<textarea maxLength={3000} rows={3} className={field} value={form.details} onChange={e=>set('details',e.target.value)} placeholder="कोठा, परिवार, सामान वा अन्य आवश्यकताबारे लेख्नुहोस्…"/></label>
     <p className="rounded-lg bg-slate-50 p-3 text-[11px] text-slate-600">गोपनीयता: तलब, फोन र ठेगाना सार्वजनिक हुँदैन। कोठा मिलाउन आवश्यक अधिकृत Reception कर्मचारीले मात्र हेर्न सक्छन्।</p>
    </>}
-   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}{saved&&<p role="status" className="text-sm font-semibold text-emerald-700">विवरण सुरक्षित भयो। Reception को Saved Clients मा पठाइयो।</p>}
-   <div className="flex justify-end gap-2 border-t pt-3"><button type="button" onClick={onClose} className="rounded-lg border px-4 py-2 text-sm">रद्द</button><button disabled={loading||saving} className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{saving?'सुरक्षित गर्दै…':existing?'विवरण अपडेट गर्नुहोस्':'विवरण सुरक्षित गर्नुहोस्'}</button></div>
+   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}{saved&&<p role="status" className="text-sm font-semibold text-emerald-700">{adminMode?'ग्राहकको विवरण Saved Clients मा सुरक्षित भयो।':'विवरण सुरक्षित भयो। Reception को Saved Clients मा पठाइयो।'}</p>}
+   <div className="flex justify-end gap-2 border-t pt-3"><button type="button" onClick={onClose} className="rounded-lg border px-4 py-2 text-sm">रद्द</button><button disabled={loading||saving} className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{saving?'सुरक्षित गर्दै…':existing&&!adminMode?'विवरण अपडेट गर्नुहोस्':'विवरण सुरक्षित गर्नुहोस्'}</button></div>
   </form>
  </div>;
 }
