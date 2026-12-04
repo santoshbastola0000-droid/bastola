@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Truck, Calculator, MapPin, Route, Phone, Package, CheckCircle2, Star, Eye } from 'lucide-react';
 import { privateApi } from '@/http/api/privateApi';
 
-type Vehicle={id:string;vehicleType:string;photoUrl?:string|null;providerName?:string|null;ratePerKm:number;baseFare:number;description?:string|null};
+type Vehicle={id:string;vehicleType:string;photoUrl?:string|null;providerName?:string|null;ratePerKm:number;baseFare:number;description?:string|null;phoneViewCount?:number;averageRating?:number;reviewCount?:number};
 type Quote={distanceKm:number;ratePerKm:number;baseFare:number;estimatedFare:number};
 type Review={id:string;reviewerName:string;rating:number;comment:string;createdAt:string};
 
@@ -29,7 +29,7 @@ export default function RoomShiftingPage(){
  useEffect(()=>{
   let active=true;
   privateApi.get('/room-shifting/vehicles')
-   .then(({data})=>{const rows=Array.isArray(data)?data:Array.isArray(data?.data)?data.data:[];if(active){setVehicles(rows);if(rows[0])setVehicleId(rows[0].id)}})
+   .then(({data})=>{const rows=Array.isArray(data)?data:Array.isArray(data?.data)?data.data:[];if(active){setVehicles(rows);if(rows[0])setVehicleId(rows[0].id);rows.forEach((v:Vehicle)=>privateApi.get('/room-shifting/vehicles/'+v.id+'/reviews').then(({data})=>{const list=Array.isArray(data)?data:Array.isArray(data?.data)?data.data:[];if(active)setReviews(old=>({...old,[v.id]:list}))}).catch(()=>{}))}})
    .catch(()=>{if(active)setMessage('गाडीको विवरण लोड हुन सकेन। पछि फेरि प्रयास गर्नुहोस्।')});
   return()=>{active=false};
  },[]);
@@ -160,12 +160,14 @@ export default function RoomShiftingPage(){
        {phoneDetails[v.id]?<a href={'tel:'+phoneDetails[v.id]} className="rounded-xl bg-green-700 px-4 py-2 text-sm font-bold text-white"><Phone className="mr-1 inline h-4 w-4"/>{phoneDetails[v.id]}</a>:<button type="button" onClick={()=>revealPhone(v.id)} className="rounded-xl bg-red-700 px-4 py-2 text-sm font-bold text-white"><Phone className="mr-1 inline h-4 w-4"/>फोन नम्बर हेर्नुहोस्</button>}
       </div>
       <div className="mt-4 grid gap-2 sm:grid-cols-[130px_minmax(0,1fr)_auto] sm:items-end">
-       <label className="text-xs font-semibold text-slate-600">रेटिङ<select value={reviewDrafts[v.id]?.rating||5} onChange={e=>setReviewDrafts(old=>({...old,[v.id]:{rating:Number(e.target.value),comment:old[v.id]?.comment||''}}))} className="mt-1 w-full rounded-lg border bg-white p-2 text-sm"><option value={5}>★★★★★ ५</option><option value={4}>★★★★☆ ४</option><option value={3}>★★★☆☆ ३</option><option value={2}>★★☆☆☆ २</option><option value={1}>★☆☆☆☆ १</option></select></label>
+       <div className="text-xs font-semibold text-slate-600">रेटिङ दिनुहोस्
+        <div className="mt-2 flex items-center gap-1" role="group" aria-label="१ देखि ५ स्टार रेटिङ">{[1,2,3,4,5].map(star=><button key={star} type="button" onClick={()=>setReviewDrafts(old=>({...old,[v.id]:{rating:star,comment:old[v.id]?.comment||''}}))} aria-label={star+' स्टार'} aria-pressed={(reviewDrafts[v.id]?.rating||5)===star} className="rounded p-0.5 focus:outline-none focus:ring-2 focus:ring-amber-400"><Star className={'h-7 w-7 '+(star<=(reviewDrafts[v.id]?.rating||5)?'fill-amber-400 text-amber-400':'text-slate-300')}/></button>)}</div>
+       </div>
        <label className="text-xs font-semibold text-slate-600">समीक्षा<input maxLength={1000} value={reviewDrafts[v.id]?.comment||''} onChange={e=>setReviewDrafts(old=>({...old,[v.id]:{rating:old[v.id]?.rating||5,comment:e.target.value}}))} placeholder="आफ्नो अनुभव लेख्नुहोस्" className="mt-1 w-full rounded-lg border bg-white p-2.5 text-sm font-normal"/></label>
        <button type="button" disabled={reviewBusy===v.id||!(reviewDrafts[v.id]?.comment||'').trim()} onClick={()=>submitReview(v.id)} className="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-bold text-red-700 disabled:opacity-40">{reviewBusy===v.id?'पठाउँदै…':'समीक्षा पठाउनुहोस्'}</button>
       </div>
-      <button type="button" onClick={()=>loadReviews(v.id)} className="mt-3 text-xs font-bold text-red-700">समीक्षाहरू हेर्नुहोस्</button>
-      {(reviews[v.id]||[]).slice(0,3).map(r=><div key={r.id} className="mt-2 rounded-lg border border-slate-100 p-3"><div className="flex justify-between text-sm"><b>{r.reviewerName}</b><span className="text-amber-500">{'★'.repeat(r.rating)}{'☆'.repeat(5-r.rating)}</span></div><p className="mt-1 text-sm text-slate-600">{r.comment}</p></div>)}
+      <p className="mt-3 text-xs font-bold text-slate-700">प्रयोगकर्ताहरूको समीक्षा ({(reviews[v.id]||[]).length})</p>
+      {(reviews[v.id]||[]).map(r=><div key={r.id} className="mt-2 rounded-lg border border-slate-100 p-3"><div className="flex justify-between text-sm"><b>{r.reviewerName||'RoomKhoj प्रयोगकर्ता'}</b><span className="text-amber-500">{'★'.repeat(r.rating)}{'☆'.repeat(5-r.rating)}</span></div><p className="mt-1 text-sm text-slate-600">{r.comment}</p></div>)}
      </div>
     </article>
    })}
