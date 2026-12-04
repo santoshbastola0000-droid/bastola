@@ -3,12 +3,21 @@ import { useEffect, useState } from 'react';
 import { useUserStore } from '@/stores/user-store';
 import { officeError, officeService, type MyRoomChatForm, type RoomCustomerRequirements } from '@/http/services/office.service';
 
+const profileAddress = (user:any) => {
+ const location = user?.location;
+ if (typeof location === 'string') return location;
+ return [location?.address, location?.city].filter(Boolean).join(', ');
+};
+const profileCity = (user:any) => {
+ const location = user?.location;
+ return String(location?.city || 'Pokhara');
+};
 const blank = (user:any) => ({
- name:String(user?.name||''),phone:String(user?.phoneNumber||user?.phone||''),
- location:'Pokhara',details:'',city:'Pokhara',area:'',roomType:'ANY',people:'1',
+ name:String(user?.name||''),phone:String(user?.phone||user?.phoneNumber||''),
+ location:profileCity(user),details:'',city:profileCity(user),area:'',roomType:'ANY',people:'1',
  minRent:'0',maxRent:'',monthlyIncome:'',salaryArrival:'',rentalDueDate:'',
  rentalEndsOn:'',moveInDate:'',movingRequired:'YES',shiftingVehicle:'NONE',
- currentAddress:String(user?.location||''),currentRoomRent:'',vehicle:'NONE',
+ currentAddress:profileAddress(user),currentRoomRent:'',vehicle:'NONE',
  facilities:[] as string[],occupancy:'ANY',livingArrangement:'ANY',hasPets:'NO',petDetails:''
 });
 export function RoomCustomerDetailsForm({onClose}:{onClose:()=>void}) {
@@ -17,13 +26,13 @@ export function RoomCustomerDetailsForm({onClose}:{onClose:()=>void}) {
  const [existing,setExisting]=useState<MyRoomChatForm|null>(null);
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[saved,setSaved]=useState(false);
  useEffect(()=>{let active=true;officeService.myLatestRoomChatForm().then(({form:f})=>{if(!active||!f)return;setExisting(f);setForm({
- ...blank(user),name:f.name||'',phone:f.phone||'',location:f.location||'',details:f.details||'',
- city:f.requirements?.city||'Pokhara',area:f.requirements?.area||'',roomType:f.requirements?.roomType||'ANY',
+ ...blank(user),name:f.name||user?.name||'',phone:f.phone||user?.phone||user?.phoneNumber||'',location:f.location||profileCity(user),details:f.details||'',
+ city:f.requirements?.city||profileCity(user),area:f.requirements?.area||'',roomType:f.requirements?.roomType||'ANY',
  people:String(f.requirements?.people||1),minRent:String(f.requirements?.minRent??0),maxRent:String(f.requirements?.maxRent||''),
  monthlyIncome:String(f.requirements?.monthlyIncome??''),salaryArrival:f.requirements?.salaryArrival||'',
  rentalDueDate:f.requirements?.rentalDueDate||'',rentalEndsOn:f.requirements?.rentalEndsOn||'',
  moveInDate:f.requirements?.moveInDate||'',movingRequired:f.requirements?.movingRequired===false?'NO':'YES',
- shiftingVehicle:f.requirements?.shiftingVehicle||'NONE',currentAddress:f.requirements?.currentAddress||'',
+ shiftingVehicle:f.requirements?.shiftingVehicle||'NONE',currentAddress:f.requirements?.currentAddress||profileAddress(user),
  currentRoomRent:String(f.requirements?.currentRoomRent??''),vehicle:f.requirements?.vehicle||'NONE',
  facilities:f.requirements?.facilities||[],occupancy:f.requirements?.occupancy||'ANY',livingArrangement:f.requirements?.livingArrangement||'ANY',hasPets:f.requirements?.hasPets?'YES':'NO',petDetails:f.requirements?.petDetails||''
  });}).catch(e=>{if(active)setError(officeError(e));}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[user]);
@@ -52,7 +61,7 @@ export function RoomCustomerDetailsForm({onClose}:{onClose:()=>void}) {
   <form onSubmit={submit} className="max-h-[88dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-t-2xl bg-white p-4 text-slate-900 shadow-2xl sm:rounded-2xl sm:p-6">
    <div className="flex items-start justify-between gap-3"><div><h2 id="room-customer-form-title" className="text-lg font-bold">आफ्नो विवरण भर्नुहोस्</h2><p className="mt-1 text-xs text-slate-500">तपाईंको विवरण सुरक्षित रूपमा तपाईंको खातासँग जोडिन्छ र Reception को Saved Clients मा देखिन्छ।</p></div><button type="button" onClick={onClose} className="rounded-lg border px-3 py-1.5 text-sm">बन्द</button></div>
    {loading?<p className="py-4 text-sm">पहिलेका विवरण खोज्दै…</p>:<>
-    <section className="space-y-3"><h3 className="font-semibold">१. व्यक्तिगत तथा सम्पर्क विवरण</h3><div className="grid gap-3 sm:grid-cols-2">
+    <section className="space-y-3"><h3 className="font-semibold">१. व्यक्तिगत तथा सम्पर्क विवरण</h3><p className="text-[11px] text-slate-500">तपाईंको प्रोफाइलमा भएको नाम, फोन र ठेगाना यहाँ स्वतः भरिन्छ। आवश्यक परे सच्याउन सक्नुहुन्छ।</p><div className="grid gap-3 sm:grid-cols-2">
      <label className="text-xs font-medium">पूरा नाम<input required maxLength={180} className={field} value={form.name} onChange={e=>set('name',e.target.value)}/></label>
      <label className="text-xs font-medium">फोन नम्बर<input required maxLength={30} className={field} value={form.phone} onChange={e=>set('phone',e.target.value)}/></label>
      <label className="text-xs font-medium sm:col-span-2">हाल बसिरहेको ठेगाना<input maxLength={200} className={field} value={form.currentAddress} onChange={e=>set('currentAddress',e.target.value)} placeholder="टोल/एरिया, सहर"/></label>
