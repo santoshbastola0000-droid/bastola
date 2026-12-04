@@ -40,7 +40,7 @@ export function RoomCustomerDetailsForm({onClose,adminMode=false,onSaved}:{onClo
  const field='mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900';
  async function submit(e:React.FormEvent){e.preventDefault();if(saving)return;setSaving(true);setError('');setSaved(false);
   try{
-   const requirements:RoomCustomerRequirements={
+   const requirements:RoomCustomerRequirements|null=(form.city.trim()&&form.maxRent.trim()&&Number(form.maxRent)>0)?{
     city:form.city.trim(),area:form.area.trim(),roomType:form.roomType,people:Number(form.people),
     minRent:Number(form.minRent||0),maxRent:Number(form.maxRent),facilities:form.facilities,
     occupancy:form.occupancy,vehicle:form.vehicle,vehicleCount:1,parkingRequired:form.facilities.includes('PARKING'),
@@ -49,10 +49,10 @@ export function RoomCustomerDetailsForm({onClose,adminMode=false,onSaved}:{onClo
     movingRequired:form.movingRequired==='YES',shiftingVehicle:form.shiftingVehicle,
     currentAddress:form.currentAddress,currentRoomRent:form.currentRoomRent===''?null:Number(form.currentRoomRent),
     livingArrangement:form.livingArrangement,hasPets:form.hasPets==='YES',petDetails:form.petDetails.trim()
-   };
+   }:null;
    const payload={service:'ROOM' as const,name:form.name.trim(),phone:form.phone.trim(),location:form.location.trim(),details:form.details.trim(),requirements};
-   if(!payload.name||!payload.phone||!payload.location||!requirements.city||!requirements.maxRent)throw new Error('नाम, फोन, हालको स्थान, सहर र अधिकतम बजेट भर्नुहोस्।');
-   if(adminMode){await officeService.saveClient({clientName:payload.name,clientPhone:payload.phone,notes:payload.details,requirements});onSaved?.();}
+   if(!payload.name||!payload.phone)throw new Error('कृपया नाम र फोन नम्बर भर्नुहोस्।');
+   if(adminMode){await officeService.saveClient({clientName:payload.name,clientPhone:payload.phone,notes:payload.details,...(requirements?{requirements}:{})});onSaved?.();}
    else if(existing)await officeService.updateRoomChatForm(existing.id,payload);
    else await officeService.submitRoomChatForm({...payload,requestKey:crypto.randomUUID()});
    setSaved(true);setTimeout(()=>onClose(),900);
@@ -80,7 +80,7 @@ export function RoomCustomerDetailsForm({onClose,adminMode=false,onSaved}:{onClo
      <label className="text-xs font-medium">कोठाको प्रकार<select className={field} value={form.roomType} onChange={e=>set('roomType',e.target.value)}><option value="ANY">जुनसुकै</option><option value="SINGLE">Single room</option><option value="FLAT">Flat</option><option value="HOSTEL">Hostel</option></select></label>
      <label className="text-xs font-medium">बस्ने मानिस<input type="number" min="1" max="100" className={field} value={form.people} onChange={e=>set('people',e.target.value)}/></label>
      <label className="text-xs font-medium">न्यूनतम बजेट (रु.)<input type="number" min="0" className={field} value={form.minRent} onChange={e=>set('minRent',e.target.value)}/></label>
-     <label className="text-xs font-medium">अधिकतम बजेट (रु.)<input required type="number" min="1" className={field} value={form.maxRent} onChange={e=>set('maxRent',e.target.value)}/></label>
+     <label className="text-xs font-medium">अधिकतम बजेट (रु.)<input type="number" min="1" className={field} value={form.maxRent} onChange={e=>set('maxRent',e.target.value)}/></label>
      <label className="text-xs font-medium">कोठामा सर्न चाहेको मिति<input type="date" className={field} value={form.moveInDate} onChange={e=>set('moveInDate',e.target.value)}/></label>
      <label className="text-xs font-medium">सामान सार्नुपर्ने हो?<select className={field} value={form.movingRequired} onChange={e=>set('movingRequired',e.target.value)}><option value="YES">हो</option><option value="NO">होइन</option></select></label>
      <label className="text-xs font-medium">गाडी/लोडर चाहिन्छ?<select className={field} value={form.shiftingVehicle} onChange={e=>set('shiftingVehicle',e.target.value)}><option value="NONE">चाहिँदैन</option><option value="LOADER">लोडर</option><option value="PICKUP">पिकअप</option><option value="TRUCK">ट्रक</option><option value="VAN">भ्यान</option></select></label>
