@@ -39,7 +39,7 @@ export interface MatchedRoom extends OfficeRoom { reasons: string[]; mismatches:
 export interface BookingFee { amount: number | null; paymentAvailable: boolean; purpose: string; }
 export interface OfficeRequest { id: string; roomId: string; clientName: string; clientPhone: string; message: string; status: string; serviceCharge?: number | string | null; paymentStatus?: string; code: string; title: string; location: string; createdAt: string; }
 export interface RoomCustomerRequirements extends TenantRequirements { rentalDueDate?: string; monthlyIncome?: number | null; salaryArrival?: string; movingRequired?: boolean; shiftingVehicle?: string; currentAddress?: string; currentRoomRent?: number | null; otherNeeds?: string; }
-export interface MyRoomChatForm { id:string; name:string; phone:string; location:string; details:string; requirements:RoomCustomerRequirements; }
+export interface MyRoomChatForm { id:string; name:string; phone:string; location:string; details:string; requirements:RoomCustomerRequirements; createdAt?:string; updatedAt?:string; }
 export interface ClientInput { clientId?: string; clientName: string; clientPhone: string; recordId?: string; notes: string; }
 export interface OfficeSearch {
   users: { id: string; name: string; phoneNumber: string; email: string }[];
