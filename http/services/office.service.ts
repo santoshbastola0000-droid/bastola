@@ -38,6 +38,8 @@ export interface BookingMessage { id: string; message: string; fromStaff: boolea
 export interface MatchedRoom extends OfficeRoom { reasons: string[]; mismatches: string[]; score: number; }
 export interface BookingFee { amount: number | null; paymentAvailable: boolean; purpose: string; }
 export interface OfficeRequest { id: string; roomId: string; clientName: string; clientPhone: string; message: string; status: string; serviceCharge?: number | string | null; paymentStatus?: string; code: string; title: string; location: string; createdAt: string; }
+export interface RoomCustomerRequirements extends TenantRequirements { rentalDueDate?: string; monthlyIncome?: number | null; salaryArrival?: string; movingRequired?: boolean; shiftingVehicle?: string; currentAddress?: string; currentRoomRent?: number | null; otherNeeds?: string; }
+export interface MyRoomChatForm { id:string; name:string; phone:string; location:string; details:string; requirements:RoomCustomerRequirements; }
 export interface ClientInput { clientId?: string; clientName: string; clientPhone: string; recordId?: string; notes: string; }
 export interface OfficeSearch {
   users: { id: string; name: string; phoneNumber: string; email: string }[];
@@ -51,8 +53,9 @@ const unwrap = <T,>(response: { data: T | { data: T } }): T => {
   return payload && typeof payload === 'object' && 'data' in payload ? (payload as { data: T }).data : payload as T;
 };
 export const officeService = {
-  myRequirements: async () => unwrap<{ client: ReceptionClient | null; name: string; phone: string }>(await privateApi.get('/office/my-requirements')),
-  saveMyRequirements: async (data: { clientName: string; clientPhone: string; notes: string; requirements: TenantRequirements }) => privateApi.post('/office/my-requirements',data),
+  myLatestRoomChatForm: async () => unwrap<{ form: MyRoomChatForm | null }>(await privateApi.get('/office/chat-forms/my-latest-room-chat-form')),
+  submitRoomChatForm: async (data: { service:'ROOM'; name:string; phone:string; location:string; details:string; requirements:RoomCustomerRequirements; requestKey:string }) => privateApi.post('/office/chat-forms',data),
+  updateRoomChatForm: async (id:string,data: { service:'ROOM'; name:string; phone:string; location:string; details:string; requirements:RoomCustomerRequirements }) => privateApi.patch('/office/chat-forms/'+id,data),
   matchingRooms: async (q = '',clientId?: string,page = 0) => unwrap<{ rooms: MatchedRoom[]; total: number }>(await privateApi.get('/office/matching-rooms',{params:{q,clientId,page}})),
   book: async (id: string,message = '') => unwrap<{ id: string }>(await privateApi.post(`/office/matching-rooms/${id}/request`,{message})),
   fee: async () => unwrap<BookingFee>(await privateApi.get('/office/booking-fee')),
