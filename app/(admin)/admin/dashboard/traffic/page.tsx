@@ -52,6 +52,19 @@ type CrawlerAnalytics = {
   verification: string;
 };
 
+type VisitorAnalytics = {
+  days: number;
+  summary: { uniqueVisitors: number; pageViews: number; uniqueIps: number };
+  devices: Array<{ deviceType: string; visitors: number }>;
+  daily: Array<{ date: string; visitors: number; uniqueIps: number; pageViews: number }>;
+  recent: Array<{
+    createdAt: string; ipAddress: string | null; deviceType: string;
+    operatingSystem: string | null; browser: string | null; path: string; sessionId: string;
+  }>;
+  ips: Array<{ ipAddress: string; pageViews: number; sessions: number; lastSeen: string }>;
+  privacy: { ipVisibleToAdminsOnly: boolean; retentionDays: number; note: string };
+};
+
 type TrafficAnalytics = {
   days: number;
   summary: {
@@ -139,6 +152,17 @@ export default function AdminTrafficPage() {
     refetchInterval: 60_000,
   });
 
+  const { data: visitorData, isLoading: visitorLoading, isFetching: visitorFetching } = useQuery({
+    queryKey: ["admin-visitor-analytics", days],
+    queryFn: async () => {
+      const response = await privateApi.get(
+        `/notifications/admin/visitor-analytics?days=${days}`,
+      );
+      return response.data as VisitorAnalytics;
+    },
+    refetchInterval: 60_000,
+  });
+
   const maxDaily = Math.max(
     1,
     ...(data?.daily || []).map((item) => Number(item.uniqueSessions || 0)),
@@ -168,6 +192,92 @@ export default function AdminTrafficPage() {
           ))}
         </div>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center justify-between gap-3 text-lg">
+            <span>Website Visitors · IP & Device Details</span>
+            {visitorFetching && <span className="text-xs font-normal text-muted-foreground">Updating…</span>}
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">Visitor संख्या, फरक IP र कुन प्रकारको मोबाइल/कम्प्युटरबाट आयो भन्ने विवरण।</p>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          {visitorLoading || !visitorData ? (
+            <div className="grid gap-3 md:grid-cols-3">
+              {[1, 2, 3].map((item) => <Skeleton key={item} className="h-24 rounded-xl" />)}
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border p-4">
+                  <p className="text-xs text-muted-foreground">Unique visitors / Sessions</p>
+                  <p className="mt-1 text-2xl font-black">{number(visitorData.summary.uniqueVisitors)}</p>
+                </div>
+                <div className="rounded-xl border p-4">
+                  <p className="text-xs text-muted-foreground">Different IP addresses</p>
+                  <p className="mt-1 text-2xl font-black">{number(visitorData.summary.uniqueIps)}</p>
+                </div>
+                <div className="rounded-xl border p-4">
+                  <p className="text-xs text-muted-foreground">Total page views</p>
+                  <p className="mt-1 text-2xl font-black">{number(visitorData.summary.pageViews)}</p>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="mb-3 font-bold">Device breakdown</h3>
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  {visitorData.devices.map((item) => (
+                    <div key={item.deviceType} className="rounded-xl border p-3">
+                      <p className="text-xs text-muted-foreground">{item.deviceType === "MOBILE" ? "Mobile" : item.deviceType === "TABLET" ? "Tablet" : item.deviceType === "DESKTOP" ? "Desktop" : "Unknown"}</p>
+                      <p className="text-xl font-black">{number(item.visitors)}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="mb-3 font-bold">Recent visitors · IP details</h3>
+                <div className="overflow-x-auto rounded-xl border">
+                  <table className="w-full min-w-[720px] text-sm">
+                    <thead className="bg-muted/60 text-left">
+                      <tr>
+                        <th className="p-3">IP address</th><th className="p-3">Device</th><th className="p-3">OS / Browser</th><th className="p-3">Page</th><th className="p-3">Time</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visitorData.recent.slice(0, 60).map((item, index) => (
+                        <tr key={item.sessionId + item.createdAt + index} className="border-t">
+                          <td className="p-3 font-mono">{item.ipAddress || "Unavailable"}</td>
+                          <td className="p-3">{item.deviceType}</td>
+                          <td className="p-3">{item.operatingSystem || "Unknown"} · {item.browser || "Unknown"}</td>
+                          <td className="max-w-[220px] truncate p-3" title={item.path}>{item.path}</td>
+                          <td className="whitespace-nowrap p-3">{new Date(item.createdAt).toLocaleString()}</td>
+                        </tr>
+                      ))}
+                      {visitorData.recent.length === 0 && <tr><td className="p-4 text-muted-foreground" colSpan={5}>अहिलेसम्म visitor data छैन। नयाँ visit आएपछि देखिन्छ।</td></tr>}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="mb-3 font-bold">Unique IP list</h3>
+                <div className="grid gap-2 md:grid-cols-2">
+                  {visitorData.ips.slice(0, 40).map((item) => (
+                    <div key={item.ipAddress} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-sm">
+                      <span className="font-mono font-semibold">{item.ipAddress}</span>
+                      <span className="text-muted-foreground">{number(item.sessions)} sessions · {number(item.pageViews)} views</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <p className="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+                IP ठेगाना Admin ले मात्र हेर्न सक्छ। IP ले व्यक्तिको वास्तविक पहिचान वा ठ्याक्कै location प्रमाणित गर्दैन। Device विवरण browser User-Agent बाट अनुमान गरिएको हो; यो पूर्ण रूपमा सही नहुन सक्छ। IP log ९० दिनपछि हटाइन्छ।
+              </p>
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       {isLoading || !data ? (
         <div className="grid gap-4 md:grid-cols-3">
@@ -475,7 +585,7 @@ export default function AdminTrafficPage() {
           </div>
 
           <p className="text-xs leading-5 text-muted-foreground">
-            Privacy: यो tracker ले traffic source/session/landing page मात्र aggregate गर्छ। IP address वा precise location analytics table मा store गर्दैन।
+            Privacy: IP address Admin-only analytics मा सीमित छ र ९० दिनपछि हटाइन्छ। IP ले व्यक्तिको वास्तविक पहिचान वा ठ्याक्कै location प्रमाणित गर्दैन।
           </p>
         </>
       )}
