@@ -10,6 +10,7 @@ type Review={id:string;reviewerName:string;rating:number;comment:string;createdA
 export default function RoomShiftingPage(){
  const [vehicles,setVehicles]=useState<Vehicle[]>([]);
  const [vehicleId,setVehicleId]=useState('');
+ const [showFareForm,setShowFareForm]=useState(false);
  const [phoneDetails,setPhoneDetails]=useState<Record<string,string>>({});
  const [reviews,setReviews]=useState<Record<string,Review[]>>({});
  const [reviewDrafts,setReviewDrafts]=useState<Record<string,{rating:number;comment:string}>>({});
@@ -105,7 +106,7 @@ export default function RoomShiftingPage(){
    {vehicles.map(v=>{
     const selected=vehicleId===v.id;
     return <article key={v.id} className={'overflow-hidden rounded-2xl border bg-white shadow-sm transition '+(selected?'border-red-400 ring-2 ring-red-100':'border-slate-200')}>
-     <button type="button" onClick={()=>{setVehicleId(v.id);setQuote(null)}} aria-pressed={selected} className="block w-full text-left">
+     <button type="button" onClick={()=>{setVehicleId(v.id);setShowFareForm(false);setQuote(null)}} aria-pressed={selected} className="block w-full text-left">
       <div className="grid grid-cols-[116px_minmax(0,1fr)] gap-4 p-3 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-5 sm:p-5">
        <div className="relative h-32 overflow-hidden rounded-xl bg-slate-100 sm:h-40">
         {v.photoUrl?<img src={v.photoUrl} alt={v.vehicleType+' गाडी'} className="h-full w-full object-cover"/>:<div className="flex h-full w-full items-center justify-center text-slate-400"><Truck className="h-10 w-10"/></div>}
@@ -122,7 +123,8 @@ export default function RoomShiftingPage(){
        </div>
       </div>
      </button>
-     {selected&&<div className="border-t border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+     <div className="border-t border-slate-100 px-4 py-3"><button type="button" onClick={()=>{setVehicleId(v.id);setShowFareForm(open=>selected?!open:true);setQuote(null)}} className="w-full rounded-xl bg-red-700 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-red-800">{selected&&showFareForm?'फारम बन्द गर्नुहोस्':'भाडा हेर्नुहोस्'}</button></div>
+     {selected&&showFareForm&&<div className="border-t border-slate-200 bg-slate-50/70 p-4 sm:p-5">
       <h3 className="mb-1 flex items-center gap-2 font-bold text-slate-900"><MapPin className="h-4 w-4 text-red-600"/> तपाईंको यात्रा विवरण</h3>
       <p className="mb-4 text-xs text-slate-500">तलका विवरण भरेपछि यही गाडीको अनुमानित भाडा देखिनेछ।</p>
       <div className="grid gap-3 sm:grid-cols-2">
