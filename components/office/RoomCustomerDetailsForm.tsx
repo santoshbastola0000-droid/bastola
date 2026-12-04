@@ -9,7 +9,7 @@ const blank = (user:any) => ({
  minRent:'0',maxRent:'',monthlyIncome:'',salaryArrival:'',rentalDueDate:'',
  rentalEndsOn:'',moveInDate:'',movingRequired:'YES',shiftingVehicle:'NONE',
  currentAddress:String(user?.location||''),currentRoomRent:'',vehicle:'NONE',
- facilities:[] as string[],occupancy:'ANY'
+ facilities:[] as string[],occupancy:'ANY',livingArrangement:'ANY',hasPets:'NO',petDetails:''
 });
 export function RoomCustomerDetailsForm({onClose}:{onClose:()=>void}) {
  const user=useUserStore(s=>s.user);
@@ -25,7 +25,7 @@ export function RoomCustomerDetailsForm({onClose}:{onClose:()=>void}) {
  moveInDate:f.requirements?.moveInDate||'',movingRequired:f.requirements?.movingRequired===false?'NO':'YES',
  shiftingVehicle:f.requirements?.shiftingVehicle||'NONE',currentAddress:f.requirements?.currentAddress||'',
  currentRoomRent:String(f.requirements?.currentRoomRent??''),vehicle:f.requirements?.vehicle||'NONE',
- facilities:f.requirements?.facilities||[],occupancy:f.requirements?.occupancy||'ANY'
+ facilities:f.requirements?.facilities||[],occupancy:f.requirements?.occupancy||'ANY',livingArrangement:f.requirements?.livingArrangement||'ANY',hasPets:f.requirements?.hasPets?'YES':'NO',petDetails:f.requirements?.petDetails||''
  });}).catch(e=>{if(active)setError(officeError(e));}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[user]);
  const set=(key:string,value:any)=>setForm((old:any)=>({...old,[key]:value}));
  const field='mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900';
@@ -38,7 +38,8 @@ export function RoomCustomerDetailsForm({onClose}:{onClose:()=>void}) {
     rentalEndsOn:form.rentalEndsOn,moveInDate:form.moveInDate,rentalDueDate:form.rentalDueDate,
     monthlyIncome:form.monthlyIncome===''?null:Number(form.monthlyIncome),salaryArrival:form.salaryArrival,
     movingRequired:form.movingRequired==='YES',shiftingVehicle:form.shiftingVehicle,
-    currentAddress:form.currentAddress,currentRoomRent:form.currentRoomRent===''?null:Number(form.currentRoomRent)
+    currentAddress:form.currentAddress,currentRoomRent:form.currentRoomRent===''?null:Number(form.currentRoomRent),
+    livingArrangement:form.livingArrangement,hasPets:form.hasPets==='YES',petDetails:form.petDetails.trim()
    };
    const payload={service:'ROOM' as const,name:form.name.trim(),phone:form.phone.trim(),location:form.location.trim(),details:form.details.trim(),requirements};
    if(!payload.name||!payload.phone||!payload.location||!requirements.city||!requirements.maxRent)throw new Error('नाम, फोन, हालको स्थान, सहर र अधिकतम बजेट भर्नुहोस्।');
