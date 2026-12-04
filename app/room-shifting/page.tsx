@@ -49,7 +49,7 @@ export default function RoomShiftingPage(){
 
 
  async function revealPhone(id:string){
-  try{const response=await privateApi.post('/room-shifting/vehicles/'+id+'/phone');const data=response.data?.data??response.data;setPhoneDetails(old=>({...old,[id]:data.phone}));}
+  try{const response=await privateApi.post('/room-shifting/vehicles/'+id+'/phone');const data=response.data?.data??response.data;setPhoneDetails(old=>({...old,[id]:data.phone}));setVehicles(old=>old.map(v=>v.id===id?{...v,phoneViewCount:data.phoneViewCount}:v));}
   catch(error:any){setMessage(error?.response?.data?.message||'फोन नम्बर देखाउन सकिएन।')}
  }
  async function loadReviews(id:string){
