@@ -1,14 +1,19 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Truck, Calculator, MapPin, Route, Phone, Package, CheckCircle2 } from 'lucide-react';
+import { Truck, Calculator, MapPin, Route, Phone, Package, CheckCircle2, Star, Eye } from 'lucide-react';
 import { privateApi } from '@/http/api/privateApi';
 
 type Vehicle={id:string;vehicleType:string;photoUrl?:string|null;providerName?:string|null;ratePerKm:number;baseFare:number;description?:string|null};
 type Quote={distanceKm:number;ratePerKm:number;baseFare:number;estimatedFare:number};
+type Review={id:string;reviewerName:string;rating:number;comment:string;createdAt:string};
 
 export default function RoomShiftingPage(){
  const [vehicles,setVehicles]=useState<Vehicle[]>([]);
  const [vehicleId,setVehicleId]=useState('');
+ const [phoneDetails,setPhoneDetails]=useState<Record<string,string>>({});
+ const [reviews,setReviews]=useState<Record<string,Review[]>>({});
+ const [reviewDrafts,setReviewDrafts]=useState<Record<string,{rating:number;comment:string}>>({});
+ const [reviewBusy,setReviewBusy]=useState('');
  const [pickup,setPickup]=useState('');
  const [drop,setDrop]=useState('');
  const [km,setKm]=useState('');
