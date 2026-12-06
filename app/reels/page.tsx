@@ -70,18 +70,19 @@ function reelsFromPost(post: SocialPost) {
   return result;
 }
 
+function postFromItem(item: SocialFeedItem | SocialPost | any): SocialPost | null {
+  const candidate = item as any;
+  const post = candidate?.post || candidate?.data?.post || candidate;
+  return post && Array.isArray(post.mediaUrls) && Array.isArray(post.mediaTypes)
+    ? (post as SocialPost)
+    : null;
+}
+
 function reelsFromItems(items: Array<SocialFeedItem | SocialPost>) {
   const result: Reel[] = [];
 
   for (const item of items || []) {
-    const candidate = item as any;
-    const post: SocialPost | null =
-      candidate?.type === "POST"
-        ? candidate.post
-        : Array.isArray(candidate?.mediaUrls)
-          ? (candidate as SocialPost)
-          : null;
-
+    const post = postFromItem(item);
     if (!post) continue;
     result.push(...reelsFromPost(post));
   }
@@ -335,12 +336,25 @@ export default function ReelsPage() {
 
         // Fetch the selected deep-link post and the first video-only page in
         // parallel. The first visible reel no longer waits for 4-5 feed requests.
-        const [requestedPost, firstPage] = await Promise.all([
+        const [fetchedRequestedPost, firstPage] = await Promise.all([
           requestedPostId
             ? socialService.post(requestedPostId).catch(() => null)
             : Promise.resolve(null),
           fetchReelPage(),
         ]);
+
+        // The post detail endpoint and the reels feed can briefly disagree
+        // during rollout/cache refresh. If the deep-linked post was not
+        // returned as a video, recover it from the regular feed before showing
+        // the empty-state screen.
+        let requestedPost = fetchedRequestedPost;
+        if (requestedPostId && (!requestedPost || reelsFromPost(requestedPost).length === 0)) {
+          const feedPage = await socialService.feed().catch(() => null);
+          const feedMatch = (feedPage?.items || [])
+            .map((item) => postFromItem(item))
+            .find((post) => String(post?.id || "") === String(requestedPostId));
+          if (feedMatch) requestedPost = feedMatch;
+        }
 
         let pinned: Reel[] = [];
         if (requestedPost) {
