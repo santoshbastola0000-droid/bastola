@@ -47,14 +47,6 @@ const weekdays = [
   "SATURDAY",
 ];
 
-function formatLocation(point?: any) {
-  if (!point) return "No location";
-  const lat = Number(point.latitude);
-  const lng = Number(point.longitude);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return "No location";
-  return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-}
-
 function locationCheckState(row: any) {
   if (row.staffType !== "MARKETING" || !row.sessionId) {
     return { state: "not-required", label: "Not required", detail: "No active marketing session" };
@@ -804,7 +796,7 @@ export default function StaffTrackingAdminPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-3 md:grid-cols-3">
-              <Policy label="Start location" value={formatLocation(routeData.points?.[0])} />
+              <div className="rounded-lg border bg-background/70 p-2.5"><div className="text-[11px] text-muted-foreground">Start location</div><div className="mt-0.5 font-semibold"><LocationAddressLabel latitude={routeData.points?.[0]?.latitude} longitude={routeData.points?.[0]?.longitude} /></div></div>
               <Policy label="Work radius" value={`${Number(routeData.session?.maxRadiusKm || 2)} km`} />
               <Policy
                 label="Wallet credit"
