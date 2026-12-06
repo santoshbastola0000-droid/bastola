@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { MapPin, Loader2, LocateFixed } from "lucide-react";
+import { userService } from "@/http/services/user.service";
 
 type PlaceLabel = { city: string; locality: string };
 
@@ -67,6 +68,7 @@ export function HomeLocationLabel() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify({ latitude, longitude, updatedAt: Date.now() }));
         } catch { /* Storage may be unavailable. */ }
+        void userService.updateLocation({ latitude, longitude }).catch(() => undefined);
         void useCoordinates(latitude, longitude, "gps").finally(() => setLoading(false));
       },
       () => {
@@ -94,7 +96,15 @@ export function HomeLocationLabel() {
           if (!active) return;
           if (permission.state === "granted") {
             navigator.geolocation.getCurrentPosition(
-              (position) => { if (active) void useCoordinates(position.coords.latitude, position.coords.longitude, "gps"); },
+              (position) => {
+                if (!active) return;
+                const { latitude, longitude } = position.coords;
+                try {
+                  localStorage.setItem(STORAGE_KEY, JSON.stringify({ latitude, longitude, updatedAt: Date.now() }));
+                } catch { /* Storage may be unavailable. */ }
+                void userService.updateLocation({ latitude, longitude }).catch(() => undefined);
+                void useCoordinates(latitude, longitude, "gps");
+              },
               () => { if (active) void loadIpLocation(); },
               { enableHighAccuracy: false, maximumAge: 300000, timeout: 10000 },
             );
