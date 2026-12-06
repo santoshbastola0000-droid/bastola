@@ -681,7 +681,7 @@ export default function StaffTrackingAdminPage() {
                   return (
                     <tr key={r.staffProfileId} className="border-t">
                       <Td>
-                        <b>{r.name}</b>
+                        <button type="button" className="font-semibold text-primary underline-offset-4 hover:underline" onClick={() => setHistoryProfile({ id: r.staffProfileId, name: r.name, staffType: r.staffType })}>{r.name}</button>
                         <div className="text-xs text-muted-foreground">{r.phoneNumber || r.email}</div>
                       </Td>
                       <Td>{money(r.monthlySalary)}</Td>
