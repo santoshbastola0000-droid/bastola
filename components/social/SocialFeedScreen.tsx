@@ -71,19 +71,15 @@ function streamVideoPoster(value?: string | null) {
   );
 }
 
-function mixFeedVideos(feedItems: SocialFeedItem[], reelItems: SocialFeedItem[]): Array<Extract<SocialFeedItem, { type: "POST" }>> {
-  const posts = (feedItems || []).filter((item): item is Extract<SocialFeedItem, { type: "POST" }> => item.type === "POST" && Boolean(item.post));
-  const videos = (reelItems || []).filter((item): item is Extract<SocialFeedItem, { type: "POST" }> => item.type === "POST" && Boolean(item.post?.mediaTypes?.includes("VIDEO")));
-  const videoIds = new Set(videos.map((item) => item.id));
-  const regular = posts.filter((item) => !videoIds.has(item.id));
-  const allVideos = [...videos, ...posts.filter((item) => videoIds.has(item.id))];
-  const seen = new Set<string>();
-  const uniqueVideos = allVideos.filter((item) => { if (seen.has(item.id)) return false; seen.add(item.id); return true; });
-  const result: Array<Extract<SocialFeedItem, { type: "POST" }>> = [];
-  let videoIndex = 0;
-  regular.forEach((item, index) => { result.push(item); if ((index + 1) % 3 === 0 && videoIndex < uniqueVideos.length) result.push(uniqueVideos[videoIndex++]); });
-  while (videoIndex < uniqueVideos.length) result.push(uniqueVideos[videoIndex++]);
-  return result;
+function getPostItems(items: SocialFeedItem[]): Array<Extract<SocialFeedItem, { type: "POST" }>> {
+  return (items || []).filter(
+    (item): item is Extract<SocialFeedItem, { type: "POST" }> =>
+      item.type === "POST" && Boolean(item.post),
+  );
+}
+
+function getVideoItems(items: SocialFeedItem[]): Array<Extract<SocialFeedItem, { type: "POST" }>> {
+  return getPostItems(items).filter((item) => item.post?.mediaTypes?.includes("VIDEO"));
 }
 
 function ago(value: string) {
@@ -174,6 +170,7 @@ export function SocialFeedScreen() {
   const { user, isLoaded } = useUserStore();
 
   const [items, setItems] = useState<SocialFeedItem[]>([]);
+  const [videoItems, setVideoItems] = useState<SocialFeedItem[]>([]);
   const [stories, setStories] = useState<SocialStory[]>([]);
   const [groups, setGroups] = useState<SocialGroup[]>([]);
   const [requests, setRequests] = useState<Array<SocialUser & { requestedAt: string }>>([]);
@@ -247,7 +244,13 @@ export function SocialFeedScreen() {
         socialService.feed(),
         socialService.reels(undefined, 8).catch(() => ({ items: [] as SocialFeedItem[], nextCursor: null })),
       ]);
-      setItems(mixFeedVideos(feed.items || [], reels.items || []));
+      const feedPosts = getPostItems(feed.items || []);
+      const feedVideos = getVideoItems(feed.items || []);
+      const reelPosts = getVideoItems(reels.items || []);
+      const allVideos = [...feedVideos, ...reelPosts];
+      const uniqueVideos = [...new Map(allVideos.map((item) => [item.id, item])).values()];
+      setItems(feedPosts.filter((item) => !item.post?.mediaTypes?.includes("VIDEO")));
+      setVideoItems(uniqueVideos);
       setNextCursor(feed.nextCursor || null);
       setNextReelsCursor(reels.nextCursor || null);
     } catch (error: any) {
@@ -311,18 +314,38 @@ export function SocialFeedScreen() {
     if ((!nextCursor && !nextReelsCursor) || loadingMore) return;
     setLoadingMore(true);
     try {
-      const [result, reels] = await Promise.all([
-        nextCursor ? socialService.feed(nextCursor) : Promise.resolve({ items: [] as SocialFeedItem[], nextCursor: null }),
-        nextReelsCursor ? socialService.reels(nextReelsCursor, 8).catch(() => ({ items: [] as SocialFeedItem[], nextCursor: null })) : Promise.resolve({ items: [] as SocialFeedItem[], nextCursor: null }),
-      ]);
-      const olderPosts = mixFeedVideos(result.items || [], reels.items || []);
-      setItems((current) => {
-        const byId = new Map(current.map((item) => [item.id, item]));
-        for (const item of olderPosts) byId.set(item.id, item);
-        return [...byId.values()];
-      });
-      setNextCursor(result.nextCursor || null);
-      setNextReelsCursor(reels.nextCursor || null);
+      if (nextCursor) {
+        // Keep loading every normal Facebook-style post before showing reels.
+        const result = await socialService.feed(nextCursor);
+        const pageItems = getPostItems(result.items || []);
+        const pageVideos = getVideoItems(result.items || []);
+        if (pageVideos.length) {
+          setVideoItems((current) => {
+            const byId = new Map(current.map((item) => [item.id, item]));
+            for (const item of pageVideos) byId.set(item.id, item);
+            return [...byId.values()];
+          });
+        }
+        const pagePosts = pageItems.filter(
+          (item) => !item.post?.mediaTypes?.includes("VIDEO"),
+        );
+        setItems((current) => {
+          const byId = new Map(current.map((item) => [item.id, item]));
+          for (const item of pagePosts) byId.set(item.id, item);
+          return [...byId.values()];
+        });
+        setNextCursor(result.nextCursor || null);
+      } else if (nextReelsCursor) {
+        // Reels start only after the normal post feed is exhausted.
+        const reels = await socialService.reels(nextReelsCursor, 8);
+        const pageVideos = getVideoItems(reels.items || []);
+        setVideoItems((current) => {
+          const byId = new Map(current.map((item) => [item.id, item]));
+          for (const item of pageVideos) byId.set(item.id, item);
+          return [...byId.values()];
+        });
+        setNextReelsCursor(reels.nextCursor || null);
+      }
     } finally {
       setLoadingMore(false);
     }
@@ -420,6 +443,39 @@ export function SocialFeedScreen() {
   const people = user ? [...requests, ...suggestions].filter(
     (person, index, list) => list.findIndex((candidate) => candidate.id === person.id) === index,
   ) : [];
+
+  const renderFeedPost = (item: SocialFeedItem, section: "post" | "video") => {
+    if (item.type !== "POST" || !item.post) return null;
+    const post = item.post;
+    return (
+      <PostCard
+        key={`${section}-${item.id}`}
+        post={post}
+        currentUserId={String(user?.id || "")}
+        currentUserPhotoUrl={myPhoto}
+        isAdmin={user?.role === UserRole.ADMIN}
+        commentsOpen={Boolean(openComments[post.id])}
+        onToggleComments={() =>
+          setOpenComments((current) => ({ ...current, [post.id]: !current[post.id] }))
+        }
+        onShare={async () => {
+          if (!user) {
+            window.dispatchEvent(new Event("roomkhoj:open-login"));
+            return;
+          }
+          const url = `${window.location.origin}/feed?post=${post.id}`;
+          const native = typeof navigator.share === "function";
+          if (native) await navigator.share({ title: "RoomKhoj post", url });
+          else {
+            await navigator.clipboard.writeText(url);
+            toast.success("Post link copied");
+          }
+          await socialService.registerShare(post.id, native ? "native" : "copy-link");
+        }}
+        onChanged={load}
+      />
+    );
+  };
 
   return (
     <div className="min-h-screen bg-red-50/30 font-sans text-slate-950 antialiased">
@@ -616,38 +672,20 @@ export function SocialFeedScreen() {
           />
         )}
 
-        {items.map((item) => {
-          if (item.type !== "POST" || !item.post) return null;
-          const post = item.post;
-          return (
-            <PostCard
-              key={`post-${item.id}`}
-              post={post}
-              currentUserId={String(user?.id || "")}
-              currentUserPhotoUrl={myPhoto}
-              isAdmin={user?.role === UserRole.ADMIN}
-              commentsOpen={Boolean(openComments[post.id])}
-              onToggleComments={() =>
-                setOpenComments((current) => ({ ...current, [post.id]: !current[post.id] }))
-              }
-              onShare={async () => {
-                if (!user) {
-                  window.dispatchEvent(new Event("roomkhoj:open-login"));
-                  return;
-                }
-                const url = `${window.location.origin}/feed?post=${post.id}`;
-                const native = typeof navigator.share === "function";
-                if (native) await navigator.share({ title: "RoomKhoj post", url });
-                else {
-                  await navigator.clipboard.writeText(url);
-                  toast.success("Post link copied");
-                }
-                await socialService.registerShare(post.id, native ? "native" : "copy-link");
-              }}
-              onChanged={load}
-            />
-          );
-        })}
+        {items.map((item) => renderFeedPost(item, "post"))}
+
+        {!nextCursor && videoItems.length > 0 && (
+          <section className="space-y-2 pt-3">
+            <div className="flex items-center justify-between px-1">
+              <div>
+                <h2 className="text-base font-extrabold text-slate-900">भिडियोहरू</h2>
+                <p className="text-xs text-slate-500">पोस्टहरू सकिएपछि भिडियोहरू यहाँबाट हेर्नुहोस्।</p>
+              </div>
+              <Link href="/reels" className="rounded-full bg-slate-900 px-3 py-1.5 text-xs font-bold text-white">सबै भिडियो</Link>
+            </div>
+            {videoItems.map((item) => renderFeedPost(item, "video"))}
+          </section>
+        )}
 
         <div ref={sentinel} className="flex h-14 items-center justify-center">
           {loadingMore && <Loader2 className="h-5 w-5 animate-spin" />}
