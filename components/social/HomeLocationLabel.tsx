@@ -96,7 +96,7 @@ export function HomeLocationLabel() {
         setLoading(false);
         void loadIpLocation();
       },
-      { enableHighAccuracy: false, maximumAge: 300000, timeout: 10000 },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
     );
   }, [loadIpLocation, useCoordinates]);
 
@@ -154,7 +154,7 @@ export function HomeLocationLabel() {
         <MapPin className="h-4 w-4 shrink-0 text-red-600" />
         <div className="min-w-0">
           <div className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Your location</div>
-          <div className="truncate text-sm font-semibold text-slate-800">
+          <div className="break-words text-sm font-semibold text-slate-800">
             {label || (loading ? "Finding location…" : "Location unavailable")}
           </div>
         </div>
