@@ -69,6 +69,12 @@ export const staffTrackingService = {
         { params: { month } },
       )
     ).data,
+  history: async (profileId: string, days: string = "all") =>
+    (
+      await privateApi.get(`/staff-tracking/admin/profiles/${profileId}/history`, {
+        params: { days },
+      })
+    ).data,
   route: async (sessionId: string) =>
     (
       await privateApi.get(

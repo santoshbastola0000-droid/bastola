@@ -28,6 +28,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { LocationAddressLabel } from "@/components/admin/LocationAddressLabel";
+import { StaffHistoryPanel } from "@/components/admin/StaffHistoryPanel";
 import {
   staffTrackingService,
   StaffType,
@@ -120,6 +121,7 @@ export default function StaffTrackingAdminPage() {
   const [saving, setSaving] = useState(false);
   const [accessBusyUserId, setAccessBusyUserId] = useState<string | null>(null);
   const [routeData, setRouteData] = useState<any>(null);
+  const [historyProfile, setHistoryProfile] = useState<any>(null);
   const [form, setForm] = useState({
     monthlySalary: "",
     allowedStartTime: "13:00",
@@ -595,7 +597,7 @@ export default function StaffTrackingAdminPage() {
                   >
                     <button
                       type="button"
-                      onClick={() => editSavedProfile(profile)}
+                      onClick={() => setHistoryProfile(profile)}
                       className="block w-full text-left"
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -626,6 +628,7 @@ export default function StaffTrackingAdminPage() {
                         </div>
                       </div>
 
+                      <Button size="sm" variant="outline" onClick={() => editSavedProfile(profile)}>Edit profile</Button>
                       <Switch
                         checked={Boolean(profile.active)}
                         disabled={accessBusyUserId === profile.userId}
@@ -678,7 +681,7 @@ export default function StaffTrackingAdminPage() {
                   return (
                     <tr key={r.staffProfileId} className="border-t">
                       <Td>
-                        <b>{r.name}</b>
+                        <button type="button" className="font-semibold text-primary underline-offset-4 hover:underline" onClick={() => setHistoryProfile({ id: r.staffProfileId, name: r.name, staffType: r.staffType })}>{r.name}</button>
                         <div className="text-xs text-muted-foreground">{r.phoneNumber || r.email}</div>
                       </Td>
                       <Td>{money(r.monthlySalary)}</Td>
@@ -786,6 +789,8 @@ export default function StaffTrackingAdminPage() {
           </div>
         </CardContent>
       </Card>
+
+      {historyProfile && <StaffHistoryPanel profile={historyProfile} onClose={() => setHistoryProfile(null)} />}
 
       {routeData && (
         <Card className="border-primary/30">
