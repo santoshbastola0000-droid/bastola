@@ -695,7 +695,7 @@ export default function StaffTrackingAdminPage() {
                         <Td>
                           {r.startLatitude != null ? (
                             <div>
-                              <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{formatLocation({ latitude: r.startLatitude, longitude: r.startLongitude })}</span>
+                              <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /><LocationAddressLabel latitude={r.startLatitude} longitude={r.startLongitude} /></span>
                             </div>
                           ) : "No start GPS"}
                         </Td>
@@ -704,7 +704,7 @@ export default function StaffTrackingAdminPage() {
                         <Td>
                           {r.lastLocationAt ? (
                             <div>
-                              <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{Number(r.lastLatitude).toFixed(5)}, {Number(r.lastLongitude).toFixed(5)}</span>
+                              <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /><LocationAddressLabel latitude={r.lastLatitude} longitude={r.lastLongitude} /></span>
                               <div className="text-xs text-muted-foreground">{new Date(r.lastLocationAt).toLocaleTimeString()} · {Number(r.lastDistanceKm || 0).toFixed(2)} km</div>
                             </div>
                           ) : "No location"}
@@ -829,7 +829,7 @@ export default function StaffTrackingAdminPage() {
                   {routeData.points?.map((p: any) => (
                     <div key={p.id} className={`rounded border p-2 ${p.withinRadius === false ? "border-red-200 bg-red-50" : ""}`}>
                       <div className="font-semibold">{p.source || "AUTO"} · {Number(p.distanceFromStartKm || 0).toFixed(2)} km · {p.withinRadius === false ? "OUTSIDE" : "inside"}</div>
-                      <div>{Number(p.latitude).toFixed(5)}, {Number(p.longitude).toFixed(5)} · ±{Math.round(Number(p.accuracy || 0))}m</div>
+                      <div><LocationAddressLabel latitude={p.latitude} longitude={p.longitude} /> · ±{Math.round(Number(p.accuracy || 0))}m</div>
                       <div className="text-muted-foreground">{new Date(p.receivedAt).toLocaleString()}</div>
                     </div>
                   ))}
