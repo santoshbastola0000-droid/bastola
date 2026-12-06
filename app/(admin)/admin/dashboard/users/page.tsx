@@ -82,6 +82,7 @@ import {
   type UserEngagementSummary,
 } from "@/http/services/user.service";
 import { UserRole, type BrowserPermissionState } from "@/types/user.types";
+import { LocationAddressLabel } from "@/components/admin/LocationAddressLabel";
 import {
   SUCCESSTOAST,
   FAILURETOAST,
@@ -446,7 +447,7 @@ function UsersList() {
       <span className="inline-flex items-center gap-1 text-xs text-slate-500">
         <MapPin className="h-3 w-3 flex-shrink-0" />
         <span className="truncate">
-          {loc.city || `${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)}`}
+          <LocationAddressLabel latitude={loc.latitude} longitude={loc.longitude} />
         </span>
       </span>
     );
