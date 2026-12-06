@@ -245,10 +245,12 @@ export function SocialFeedScreen() {
         socialService.reels(undefined, 8).catch(() => ({ items: [] as SocialFeedItem[], nextCursor: null })),
       ]);
       const feedPosts = getPostItems(feed.items || []);
+      const feedVideos = getVideoItems(feed.items || []);
       const reelPosts = getVideoItems(reels.items || []);
-      const reelIds = new Set(reelPosts.map((item) => item.id));
-      setItems(feedPosts.filter((item) => !item.post?.mediaTypes?.includes("VIDEO") && !reelIds.has(item.id)));
-      setVideoItems(reelPosts);
+      const allVideos = [...feedVideos, ...reelPosts];
+      const uniqueVideos = [...new Map(allVideos.map((item) => [item.id, item])).values()];
+      setItems(feedPosts.filter((item) => !item.post?.mediaTypes?.includes("VIDEO")));
+      setVideoItems(uniqueVideos);
       setNextCursor(feed.nextCursor || null);
       setNextReelsCursor(reels.nextCursor || null);
     } catch (error: any) {
@@ -315,7 +317,16 @@ export function SocialFeedScreen() {
       if (nextCursor) {
         // Keep loading every normal Facebook-style post before showing reels.
         const result = await socialService.feed(nextCursor);
-        const pagePosts = getPostItems(result.items || []).filter(
+        const pageItems = getPostItems(result.items || []);
+        const pageVideos = getVideoItems(result.items || []);
+        if (pageVideos.length) {
+          setVideoItems((current) => {
+            const byId = new Map(current.map((item) => [item.id, item]));
+            for (const item of pageVideos) byId.set(item.id, item);
+            return [...byId.values()];
+          });
+        }
+        const pagePosts = pageItems.filter(
           (item) => !item.post?.mediaTypes?.includes("VIDEO"),
         );
         setItems((current) => {
