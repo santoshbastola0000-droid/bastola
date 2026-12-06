@@ -231,10 +231,6 @@ export function SocialFeedScreen() {
         (item): item is Extract<SocialFeedItem, { type: "POST" }> =>
           item.type === "POST" && Boolean(item.post),
       );
-      posts.sort((a, b) =>
-        new Date(b.createdAt || 0).getTime() -
-        new Date(a.createdAt || 0).getTime(),
-      );
       setItems(posts);
       setNextCursor(feed.nextCursor || null);
     } catch (error: any) {
@@ -306,10 +302,7 @@ export function SocialFeedScreen() {
       setItems((current) => {
         const byId = new Map(current.map((item) => [item.id, item]));
         for (const item of olderPosts) byId.set(item.id, item);
-        return [...byId.values()].sort((a, b) =>
-          new Date(b.createdAt || 0).getTime() -
-          new Date(a.createdAt || 0).getTime(),
-        );
+        return [...byId.values()];
       });
       setNextCursor(result.nextCursor || null);
     } finally {
