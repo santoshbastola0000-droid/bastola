@@ -174,7 +174,7 @@ export function StaffAttendanceHistory({ profile, onClose }: Props) {
                       </summary>
                       <div className="mt-2 space-y-1">
                         {points.map((point: any) => {
-                          const locationKey = `${Number(point.latitude).toFixed(4)},${Number(point.longitude).toFixed(4)}`;
+                          const locationKey = `${Number(point.latitude).toFixed(3)},${Number(point.longitude).toFixed(3)}`;
                           const changed = Boolean(previousLocation && previousLocation !== locationKey);
                           previousLocation = locationKey;
                           return (
