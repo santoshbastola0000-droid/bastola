@@ -1068,61 +1068,6 @@ function PostCard({
   );
 }
 
-function InlineFeedVideo({
-  source,
-  poster,
-}: {
-  source: string;
-  poster?: string;
-}) {
-  const user = useUserStore((state) => state.user);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting && entry.intersectionRatio >= 0.45) {
-          video.muted = true;
-          void video.play().catch(() => undefined);
-        } else {
-          video.pause();
-        }
-      },
-      { threshold: [0, 0.45, 0.75] },
-    );
-
-    observer.observe(video);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <video
-      ref={videoRef}
-      src={source}
-      poster={poster || undefined}
-      muted
-      loop
-      playsInline
-      preload="metadata"
-      controls
-      disablePictureInPicture
-      onCanPlay={(event) => {
-        const rect = event.currentTarget.getBoundingClientRect();
-        const visible =
-          rect.bottom > 0 &&
-          rect.top < (window.innerHeight || document.documentElement.clientHeight);
-        if (visible) {
-          event.currentTarget.muted = true;
-          void event.currentTarget.play().catch(() => undefined);
-        }
-      }}
-      className="max-h-[70vh] w-full bg-black object-contain sm:max-h-[640px]"
-    />
-  );
-}
 
 function PostMedia({ post }: { post: SocialPost }) {
   const [active, setActive] = useState(0);
