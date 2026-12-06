@@ -47,6 +47,7 @@ import { CommentThread } from "@/components/social/CommentThread";
 import { MobileMenuDrawer } from "@/components/social/MobileMenuDrawer";
 import { MentionInput } from "@/components/social/MentionInput";
 import { StoryCreator } from "@/components/social/StoryCreator";
+import { HomeLocationLabel } from "@/components/social/HomeLocationLabel";
 
 const backendUrl = String(
   process.env.NEXT_PUBLIC_BACKEND_URL || "https://api.roomkhoj.com",
@@ -478,6 +479,8 @@ export function SocialFeedScreen() {
               }}
             />
           )}
+
+        <HomeLocationLabel />
 
         {user && <Composer
           userId={String(user.id)}
