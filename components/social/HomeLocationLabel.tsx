@@ -8,10 +8,22 @@ type PlaceLabel = { city: string; locality: string };
 
 const STORAGE_KEY = "roomkhoj-viewer-location";
 
+function uniqueParts(parts: string[]) {
+  return [...new Set(parts.map((part) => part.trim()).filter(Boolean))];
+}
+
 function formatPlace(address: Record<string, string> = {}): PlaceLabel {
   const city = address.city || address.town || address.municipality || address.village || address.county || address.state || "";
-  const locality = address.neighbourhood || address.suburb || address.quarter || address.hamlet || address.city_district || address.road || "";
-  return { city, locality: locality && locality.toLowerCase() !== city.toLowerCase() ? locality : "" };
+  const localityParts = uniqueParts([
+    address.city_district,
+    address.suburb,
+    address.neighbourhood,
+    address.quarter,
+    address.hamlet,
+    address.residential,
+    address.road,
+  ]).filter((part) => part.toLowerCase() !== city.toLowerCase());
+  return { city, locality: localityParts.join(", ") };
 }
 
 async function reverseLookup(latitude: number, longitude: number): Promise<PlaceLabel> {
@@ -35,9 +47,14 @@ export function HomeLocationLabel() {
       if (label.city || label.locality) {
         setPlace(label);
         setSource(kind);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            latitude, longitude, city: label.city, locality: label.locality, updatedAt: Date.now(),
+          }));
+        } catch { /* Storage may be unavailable. */ }
       }
     } catch {
-      // Keep the last known human-readable place if reverse lookup is unavailable.
+      // Keep the last saved human-readable location if reverse lookup is unavailable.
     }
   }, []);
 
@@ -48,11 +65,15 @@ export function HomeLocationLabel() {
       const data = await response.json();
       const city = String(data.city || data.region || "").trim();
       if (city) {
-        setPlace({ city, locality: "" });
+        const label = { city, locality: "" };
+        setPlace(label);
         setSource("ip");
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...label, updatedAt: Date.now(), source: "ip" }));
+        } catch { /* Storage may be unavailable. */ }
       }
     } catch {
-      // IP lookup is a best-effort, approximate fallback.
+      // IP lookup is a best-effort approximate fallback.
     }
   }, []);
 
@@ -86,11 +107,19 @@ export function HomeLocationLabel() {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
+          // A chosen location stays fixed until the user explicitly taps Update.
+          if (parsed.city || parsed.locality) {
+            setPlace({ city: String(parsed.city || ""), locality: String(parsed.locality || "") });
+            setSource(parsed.source === "ip" ? "ip" : "gps");
+            return;
+          }
           if (Number.isFinite(parsed.latitude) && Number.isFinite(parsed.longitude)) {
             await useCoordinates(parsed.latitude, parsed.longitude, "gps");
-            if (!active) return;
+            return;
           }
         }
+        if (!active) return;
+        // Only ask for GPS automatically when no location has been saved before.
         if (navigator.permissions?.query) {
           const permission = await navigator.permissions.query({ name: "geolocation" as PermissionName });
           if (!active) return;
@@ -99,20 +128,16 @@ export function HomeLocationLabel() {
               (position) => {
                 if (!active) return;
                 const { latitude, longitude } = position.coords;
-                try {
-                  localStorage.setItem(STORAGE_KEY, JSON.stringify({ latitude, longitude, updatedAt: Date.now() }));
-                } catch { /* Storage may be unavailable. */ }
                 void userService.updateLocation({ latitude, longitude }).catch(() => undefined);
                 void useCoordinates(latitude, longitude, "gps");
               },
               () => { if (active) void loadIpLocation(); },
-              { enableHighAccuracy: false, maximumAge: 300000, timeout: 10000 },
+              { enableHighAccuracy: true, maximumAge: 300000, timeout: 12000 },
             );
             return;
           }
         }
-        if (!active) return;
-        await loadIpLocation();
+        if (active) await loadIpLocation();
       } catch {
         if (active) await loadIpLocation();
       }
