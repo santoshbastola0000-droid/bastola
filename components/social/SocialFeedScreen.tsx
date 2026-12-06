@@ -16,6 +16,7 @@ import {
   MessageCircle,
   MoreHorizontal,
   Plus,
+  Play,
   Send,
   Share2,
   UserPlus,
@@ -68,6 +69,21 @@ function streamVideoPoster(value?: string | null) {
     /\/manifest\/video\.m3u8(?:\?.*)?$/i,
     "/thumbnails/thumbnail.jpg?time=1s&height=720",
   );
+}
+
+function mixFeedVideos(feedItems: SocialFeedItem[], reelItems: SocialFeedItem[]): Array<Extract<SocialFeedItem, { type: "POST" }>> {
+  const posts = (feedItems || []).filter((item): item is Extract<SocialFeedItem, { type: "POST" }> => item.type === "POST" && Boolean(item.post));
+  const videos = (reelItems || []).filter((item): item is Extract<SocialFeedItem, { type: "POST" }> => item.type === "POST" && Boolean(item.post?.mediaTypes?.includes("VIDEO")));
+  const videoIds = new Set(videos.map((item) => item.id));
+  const regular = posts.filter((item) => !videoIds.has(item.id));
+  const allVideos = [...videos, ...posts.filter((item) => videoIds.has(item.id))];
+  const seen = new Set<string>();
+  const uniqueVideos = allVideos.filter((item) => { if (seen.has(item.id)) return false; seen.add(item.id); return true; });
+  const result: Array<Extract<SocialFeedItem, { type: "POST" }>> = [];
+  let videoIndex = 0;
+  regular.forEach((item, index) => { result.push(item); if ((index + 1) % 3 === 0 && videoIndex < uniqueVideos.length) result.push(uniqueVideos[videoIndex++]); });
+  while (videoIndex < uniqueVideos.length) result.push(uniqueVideos[videoIndex++]);
+  return result;
 }
 
 function ago(value: string) {
@@ -177,6 +193,7 @@ export function SocialFeedScreen() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [nextReelsCursor, setNextReelsCursor] = useState<string | null>(null);
 
   const [text, setText] = useState("");
   const [mentionUserIds, setMentionUserIds] = useState<string[]>([]);
@@ -226,13 +243,13 @@ export function SocialFeedScreen() {
     try {
       // Critical path: only wait for the actual feed. Stories, groups, profile
       // data and suggestions are useful, but they must never block Home.
-      const feed = await socialService.feed();
-      const posts = (feed.items || []).filter(
-        (item): item is Extract<SocialFeedItem, { type: "POST" }> =>
-          item.type === "POST" && Boolean(item.post),
-      );
-      setItems(posts);
+      const [feed, reels] = await Promise.all([
+        socialService.feed(),
+        socialService.reels(undefined, 8).catch(() => ({ items: [] as SocialFeedItem[], nextCursor: null })),
+      ]);
+      setItems(mixFeedVideos(feed.items || [], reels.items || []));
       setNextCursor(feed.nextCursor || null);
+      setNextReelsCursor(reels.nextCursor || null);
     } catch (error: any) {
       toast.error(error?.response?.data?.message || "Feed load failed");
     } finally {
@@ -291,24 +308,25 @@ export function SocialFeedScreen() {
   }, [load, loadSecondary]);
 
   const loadMore = useCallback(async () => {
-    if (!nextCursor || loadingMore) return;
+    if ((!nextCursor && !nextReelsCursor) || loadingMore) return;
     setLoadingMore(true);
     try {
-      const result = await socialService.feed(nextCursor);
-      const olderPosts = (result.items || []).filter(
-        (item): item is Extract<SocialFeedItem, { type: "POST" }> =>
-          item.type === "POST" && Boolean(item.post),
-      );
+      const [result, reels] = await Promise.all([
+        nextCursor ? socialService.feed(nextCursor) : Promise.resolve({ items: [] as SocialFeedItem[], nextCursor: null }),
+        nextReelsCursor ? socialService.reels(nextReelsCursor, 8).catch(() => ({ items: [] as SocialFeedItem[], nextCursor: null })) : Promise.resolve({ items: [] as SocialFeedItem[], nextCursor: null }),
+      ]);
+      const olderPosts = mixFeedVideos(result.items || [], reels.items || []);
       setItems((current) => {
         const byId = new Map(current.map((item) => [item.id, item]));
         for (const item of olderPosts) byId.set(item.id, item);
         return [...byId.values()];
       });
       setNextCursor(result.nextCursor || null);
+      setNextReelsCursor(reels.nextCursor || null);
     } finally {
       setLoadingMore(false);
     }
-  }, [loadingMore, nextCursor]);
+  }, [loadingMore, nextCursor, nextReelsCursor]);
 
   useEffect(() => {
     const node = sentinel.current;
@@ -1118,15 +1136,18 @@ function PostMedia({ post }: { post: SocialPost }) {
       <div className={post.mediaUrls.length > 1 ? "grid grid-cols-2 gap-0.5" : ""}>
         {post.mediaUrls.slice(0, 4).map((url, index) =>
           post.mediaTypes[index] === "VIDEO" ? (
-            <div
-              key={url}
-              className="relative block w-full bg-black"
+            <Link
+              key={`${post.id}-${index}`}
+              href={`/reels?post=${encodeURIComponent(post.id)}&media=${index}`}
+              aria-label="Watch this video in Reels"
+              className="group relative block aspect-[4/5] w-full overflow-hidden bg-black"
             >
-              <InlineFeedVideo
-                source={media(url)}
-                poster={streamVideoPoster(url) || undefined}
-              />
-            </div>
+              <video src={media(url)} poster={streamVideoPoster(url) || undefined} muted playsInline preload="metadata" tabIndex={-1} aria-hidden="true" className="pointer-events-none h-full w-full object-cover" />
+              <span className="absolute inset-0 flex items-center justify-center bg-black/10 transition group-hover:bg-black/25">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-black/55 text-white shadow-lg ring-1 ring-white/50"><Play className="ml-1 h-7 w-7 fill-current" /></span>
+              </span>
+              <span className="absolute bottom-3 left-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white">Watch in Reels</span>
+            </Link>
           ) : (
             <img key={url} src={media(url)} alt="Post" loading="lazy" decoding="async" className="max-h-[760px] w-full bg-black object-contain" />
           ),
