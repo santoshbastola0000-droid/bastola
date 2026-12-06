@@ -28,6 +28,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { LocationAddressLabel } from "@/components/admin/LocationAddressLabel";
+import { StaffAttendanceHistory } from "@/components/admin/StaffAttendanceHistory";
 import {
   staffTrackingService,
   StaffType,
@@ -120,6 +121,7 @@ export default function StaffTrackingAdminPage() {
   const [saving, setSaving] = useState(false);
   const [accessBusyUserId, setAccessBusyUserId] = useState<string | null>(null);
   const [routeData, setRouteData] = useState<any>(null);
+  const [selectedHistoryProfile, setSelectedHistoryProfile] = useState<any>(null);
   const [form, setForm] = useState({
     monthlySalary: "",
     allowedStartTime: "13:00",
@@ -614,6 +616,18 @@ export default function StaffTrackingAdminPage() {
                       )}
                     </button>
 
+                    <div className="mt-3 border-t pt-3">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => setSelectedHistoryProfile(profile)}
+                      >
+                        <Clock3 className="mr-1 h-4 w-4" /> Attendance / GPS History
+                      </Button>
+                    </div>
+
                     <div className="mt-3 flex items-center justify-between gap-3 border-t pt-3">
                       <div>
                         <div className="text-xs font-bold text-foreground">
@@ -786,6 +800,13 @@ export default function StaffTrackingAdminPage() {
           </div>
         </CardContent>
       </Card>
+
+      {selectedHistoryProfile && (
+        <StaffAttendanceHistory
+          profile={selectedHistoryProfile}
+          onClose={() => setSelectedHistoryProfile(null)}
+        />
+      )}
 
       {routeData && (
         <Card className="border-primary/30">
