@@ -13,7 +13,7 @@ const profileCity = (user:any) => {
  return String(location?.city || 'Pokhara');
 };
 const blank = (user:any) => ({
- name:String(user?.name||''),phone:String(user?.phone||user?.phoneNumber||''),
+ name:String(user?.name||''),phone:String(user?.phone||''||''),
  location:profileCity(user),details:'',city:profileCity(user),area:'',roomType:'ANY',people:'1',
  minRent:'0',maxRent:'',monthlyIncome:'',salaryArrival:'',rentalDueDate:'',
  rentalEndsOn:'',moveInDate:'',movingRequired:'YES',shiftingVehicle:'NONE',
@@ -26,7 +26,7 @@ export function RoomCustomerDetailsForm({onClose,adminMode=false,onSaved}:{onClo
  const [existing,setExisting]=useState<MyRoomChatForm|null>(null);
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[saved,setSaved]=useState(false);
  useEffect(()=>{if(adminMode){setLoading(false);return;}let active=true;officeService.myLatestRoomChatForm().then(({form:f})=>{if(!active||!f)return;setExisting(f);setForm({
- ...blank(user),name:f.name||user?.name||'',phone:f.phone||user?.phone||user?.phoneNumber||'',location:f.location||profileCity(user),details:f.details||'',
+ ...blank(user),name:f.name||user?.name||'',phone:f.phone||user?.phone||''||'',location:f.location||profileCity(user),details:f.details||'',
  city:f.requirements?.city||profileCity(user),area:f.requirements?.area||'',roomType:f.requirements?.roomType||'ANY',
  people:String(f.requirements?.people||1),minRent:String(f.requirements?.minRent??0),maxRent:String(f.requirements?.maxRent||''),
  monthlyIncome:String(f.requirements?.monthlyIncome??''),salaryArrival:f.requirements?.salaryArrival||'',
