@@ -155,7 +155,7 @@ export default function AdminTrafficPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {[7, 30, 90, 365].map((value) => (
+          {[1, 7, 30, 90, 365].map((value) => (
             <Button
               key={value}
               type="button"
@@ -163,7 +163,7 @@ export default function AdminTrafficPage() {
               variant={days === value ? "default" : "outline"}
               onClick={() => setDays(value)}
             >
-              {value === 365 ? "1 Year" : `${value} Days`}
+              {value === 1 ? "24 Hours" : value === 365 ? "1 Year" : `${value} Days`}
             </Button>
           ))}
         </div>
