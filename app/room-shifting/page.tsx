@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Truck, Calculator, MapPin, Route, Phone, Package, CheckCircle2, Star, Eye } from 'lucide-react';
 import { privateApi } from '@/http/api/privateApi';
+import TemporaryVideos from './temporary-videos';
 
 type Vehicle={id:string;vehicleType:string;photoUrl?:string|null;providerName?:string|null;ratePerKm:number;baseFare:number;description?:string|null;phoneViewCount?:number;averageRating?:number;reviewCount?:number};
 type Quote={distanceKm:number;ratePerKm:number;baseFare:number;estimatedFare:number};
@@ -177,5 +178,6 @@ export default function RoomShiftingPage(){
     </article>
    })}
   </div>}
+  <TemporaryVideos />
  </main>
 }
