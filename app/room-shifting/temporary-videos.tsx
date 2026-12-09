@@ -11,7 +11,7 @@ const bytes=(n:number)=>n>=1024**3?(n/1024**3).toFixed(2)+" GB":n>=1024**2?(n/10
 export default function TemporaryVideos(){
  const [items,setItems]=useState<VideoItem[]>([]),[file,setFile]=useState<File|null>(null),[busy,setBusy]=useState(false),[progress,setProgress]=useState(0),[message,setMessage]=useState(""),[uploadId,setUploadId]=useState("");
  const {isAdmin}=useUserRole();
- const videoBase="/api/room-shifting/temporary/videos/";
+ const videoBase="https://api.roomkhoj.com/room-shifting/temporary/videos/";
  const refresh=async()=>{try{const r=await privateApi.get("/room-shifting/temporary/videos");const d=r.data?.data??r.data;setItems(Array.isArray(d)?d:[])}catch{setMessage("भिडियो सूची लोड गर्न सकिएन।")}};
  useEffect(()=>{void refresh()},[]);
  const canUpload=useMemo(()=>!!file&&file.size>0&&file.size<=MAX&&file.type.startsWith("video/"),[file]);
