@@ -1,4 +1,17 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),Module=require('node:module');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+let compiled=process.env.ROOM_ADMIN_COMPILED;
+if(!compiled){
+ const ts=require('typescript');
+ compiled=fs.mkdtempSync(path.join(os.tmpdir(),'room-admin-inbox-'));
+ for(const file of ['components/office/RoomAdminInbox','components/office/AdminRoomInquiry']){
+  const target=path.join(compiled,file+'.js');
+  fs.mkdirSync(path.dirname(target),{recursive:true});
+  const result=ts.transpileModule(fs.readFileSync(path.join(__dirname,'..',file+'.tsx'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022,esModuleInterop:true}});
+  fs.writeFileSync(target,result.outputText);
+ }
+ process.on('exit',()=>fs.rmSync(compiled,{recursive:true,force:true}));
+}
 const original=Module._load;
 let active,inboxData,posts=[],roomLoads=0,intervals=[];
 const jsx=(type,props)=>({type,props});
@@ -17,7 +30,6 @@ Module._load=function(name,...rest){
  if(name==='./OfficeVideo'||name==='./RoomDetails'||name==='lucide-react'||name==='@/components/SiteSoundEffects')return new Proxy({}, {get:(_,key)=>key});
  return original.call(this,name,...rest);
 };
-const compiled=process.env.ROOM_ADMIN_COMPILED||'/tmp/multi-chat-check';
 const {RoomAdminInbox}=require(compiled+'/components/office/RoomAdminInbox.js');
 const {parseRoomInquiry,AdminRoomInquiry}=require(compiled+'/components/office/AdminRoomInquiry.js');
 Module._load=original;
@@ -61,4 +73,24 @@ test('room inquiries replace only validated room links and reuse private room re
  const result=render(a);assert.ok(!JSON.stringify(result).includes('/rooms/availability?room='));
  const video=nodes(result,node=>node.type==='OfficeVideo')[0];assert.equal(video.props.roomId,id);assert.equal(video.props.compact,true);
  const details=nodes(result,node=>node.type==='RoomDetails')[0];assert.equal(details.props.isAdmin,true);assert.equal(details.props.room.ownerPhone,'private-admin-contact');
+});
+
+test('Agent opens only the chat that was clicked and keeps unread chats closed',async()=>{
+ inboxData={officialAdminId:'admin',conversations:[conversation('agent-ram','Ram','r1'),conversation('agent-sita','Sita','s1')]};
+ const parent=host(RoomAdminInbox,{messengerMode:true}),timerIndex=intervals.length;
+ render(parent,true);await tick();
+ const panels=()=>nodes(render(parent),node=>node.type?.name==='UserChatBox');
+ const choose=name=>nodes(render(parent),node=>node.props?.['aria-label']==='Open chat with '+name)[0].props.onClick();
+ assert.equal(panels().length,0);
+ choose('Ram');assert.equal(panels().length,1);assert.equal(panels()[0].props.conversation.id,'agent-ram');
+ panels()[0].props.onDraftChange('Unsent Ram draft');
+ choose('Sita');assert.equal(panels().length,1);assert.equal(panels()[0].props.conversation.id,'agent-sita');assert.equal(panels()[0].props.draftValue,'');
+ inboxData.conversations[0].lastMessage.id='r2';await intervals[timerIndex]();
+ assert.equal(panels().length,1);assert.equal(panels()[0].props.conversation.id,'agent-sita');
+ choose('Ram');assert.equal(panels()[0].props.draftValue,'Unsent Ram draft');
+ panels()[0].props.onClose();assert.equal(panels().length,0);
+ const input=nodes(render(parent),node=>node.props?.['aria-label']==='Search chats')[0];
+ input.props.onChange({target:{value:'sita'}});
+ assert.equal(nodes(render(parent),node=>node.props?.['aria-label']==='Open chat with Ram').length,0);
+ assert.equal(nodes(render(parent),node=>node.props?.['aria-label']==='Open chat with Sita').length,1);
 });

@@ -1,7 +1,7 @@
 "use client";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { AdminRoomInquiry, type InquiryRoomCache } from "./AdminRoomInquiry";
-import { X, MessageCircle } from "lucide-react";
+import { X, MessageCircle, ArrowLeft, Search, Send, Check, CheckCheck } from "lucide-react";
 import { privateApi } from "@/http/api/privateApi";
 import { officeError } from "@/http/services/office.service";
 import type { ChatMessage, MessageConversation } from "@/http/services/message.service";
@@ -14,12 +14,25 @@ function mergeMessages(current:ChatMessage[], incoming:ChatMessage[]) {
   return [...merged.values()].sort((a,b)=>Date.parse(a.createdAt)-Date.parse(b.createdAt)||a.id.localeCompare(b.id));
 }
 
-function UserChatBox({conversation,officialAdminId,onClose}: {
-  conversation:MessageConversation;officialAdminId:string;onClose:()=>void;
+function initials(name:string) {
+  return name.trim().split(/\s+/).slice(0,2).map(part=>part.charAt(0)).join("").toUpperCase()||"C";
+}
+function messageTime(value?:string|null, includeDate=false) {
+  if(!value)return "";
+  const d=new Date(value);
+  if(!Number.isFinite(d.getTime()))return "";
+  return includeDate&&d.toDateString()!==new Date().toDateString()
+    ?d.toLocaleDateString(undefined,{month:"short",day:"numeric"})
+    :d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
+}
+function UserChatBox({conversation,officialAdminId,onClose,messengerMode=false,draftValue,onDraftChange}: {
+  conversation:MessageConversation;officialAdminId:string;onClose:()=>void;messengerMode?:boolean;draftValue?:string;onDraftChange?:(value:string)=>void;
 }) {
   const id=conversation.id,name=conversation.otherUser?.name||"Client";
   const [messages,setMessages]=useState<ChatMessage[]>([]);
-  const [draft,setDraft]=useState(""),[error,setError]=useState("");
+  const [localDraft,setLocalDraft]=useState(""),[error,setError]=useState("");
+  const draft=draftValue??localDraft;
+  const setDraft=onDraftChange??setLocalDraft;
   const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
   const [hasOlder,setHasOlder]=useState(false),[loadingOlder,setLoadingOlder]=useState(false);
   const [visible,setVisible]=useState(false);
@@ -84,21 +97,38 @@ function UserChatBox({conversation,officialAdminId,onClose}: {
       setDraft("");playUiSound("sent");
     }catch(e){setError(officeError(e));}finally{sending.current=false;setBusy(false);}
   }
-  return <section ref={panel} aria-label={"Chat with "+name} data-conversation-id={id} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-primary/20 bg-white shadow-sm">
-    <header className="flex items-center justify-between gap-2 border-b bg-primary/5 px-3 py-2">
-      <div className="min-w-0"><h3 className="truncate text-sm font-bold">{name}</h3><p className="text-[10px] text-slate-500">Room Khoj · Private chat</p></div>
-      <button type="button" disabled={busy||loadingOlder} onClick={onClose} aria-label={"Close chat with "+name} className="rounded-full p-1.5 hover:bg-primary/10 disabled:opacity-50"><X className="h-4 w-4" aria-hidden="true"/></button>
+  return <section ref={panel} aria-label={"Chat with "+name} data-conversation-id={id} className={messengerMode?"flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-white":"flex min-w-0 flex-col overflow-hidden rounded-xl border border-primary/20 bg-white shadow-sm"}>
+    <header className={messengerMode?"flex shrink-0 items-center gap-3 border-b bg-white px-3 py-3 sm:px-5":"flex items-center justify-between gap-2 border-b bg-primary/5 px-3 py-2"}>
+      {messengerMode&&<>
+        <button type="button" disabled={busy||loadingOlder} onClick={onClose} aria-label="Back to chats" className="rounded-full p-2 text-slate-600 hover:bg-slate-100 disabled:opacity-50"><ArrowLeft className="h-5 w-5" aria-hidden="true"/></button>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary">{initials(name)}</span>
+      </>}
+      <div className="min-w-0 flex-1"><h3 className="truncate text-sm font-bold">{name}</h3>{!messengerMode&&<p className="text-[10px] text-slate-500">Room Khoj · Private chat</p>}</div>
+      {!messengerMode&&<button type="button" disabled={busy||loadingOlder} onClick={onClose} aria-label={"Close chat with "+name} className="rounded-full p-1.5 hover:bg-primary/10 disabled:opacity-50"><X className="h-4 w-4" aria-hidden="true"/></button>}
     </header>
-    <div ref={scroller} onScroll={event=>{const node=event.currentTarget;nearBottom.current=node.scrollHeight-node.scrollTop-node.clientHeight<80;}} className="h-64 space-y-2 overflow-y-auto bg-slate-50 p-3">
+    <div ref={scroller} onScroll={event=>{const node=event.currentTarget;nearBottom.current=node.scrollHeight-node.scrollTop-node.clientHeight<80;}} className={messengerMode?"min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-100 px-3 py-4 sm:px-6":"h-64 space-y-2 overflow-y-auto bg-slate-50 p-3"}>
       {loading&&<p role="status" className="text-xs text-slate-500">Loading messages…</p>}
       {hasOlder&&<button type="button" disabled={loadingOlder} onClick={()=>void older()} className="mx-auto block rounded-lg border bg-white px-2 py-1 text-[11px]">{loadingOlder?"Loading…":"Load older messages"}</button>}
-      {messages.map(message=><div key={message.id} className={"flex "+(message.senderId===officialAdminId?"justify-end":"justify-start")}><div className={"max-w-[90%] whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-xs "+(message.senderId===officialAdminId?"bg-primary text-primary-foreground":"border bg-white text-slate-900")}>{message.senderId!==officialAdminId&&message.content?<AdminRoomInquiry content={message.content} cache={roomCache.current}/>:message.content||"["+message.type+"]"}</div></div>)}
+      {messages.map((message,index)=>{
+        const mine=message.senderId===officialAdminId;
+        const day=new Date(message.createdAt).toDateString();
+        const showDay=messengerMode&&(index===0||new Date(messages[index-1].createdAt).toDateString()!==day);
+        return <div key={message.id}>
+          {showDay&&<div className="mb-3 flex justify-center"><span className="rounded-full bg-white px-3 py-1 text-[11px] text-slate-500 shadow-sm">{day===new Date().toDateString()?"Today":new Date(message.createdAt).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}</span></div>}
+          <div className={"flex "+(mine?"justify-end":"justify-start")}>
+            <div className={messengerMode?("max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm leading-5 shadow-sm sm:max-w-[76%] "+(mine?"rounded-br-sm bg-primary/10 text-slate-900":"rounded-bl-sm bg-white text-slate-900")):("max-w-[90%] whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-xs "+(mine?"bg-primary text-primary-foreground":"border bg-white text-slate-900"))}>
+              {!mine&&message.content?<AdminRoomInquiry content={message.content} cache={roomCache.current}/>:message.content||"["+message.type+"]"}
+              {messengerMode&&<div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-slate-500"><span>{messageTime(message.createdAt)}</span>{mine&&(message.seenAt?<CheckCheck className="h-3.5 w-3.5 text-primary" aria-label="Read"/>:message.deliveredAt?<CheckCheck className="h-3.5 w-3.5" aria-label="Delivered"/>:<Check className="h-3.5 w-3.5" aria-label="Sent"/>)}</div>}
+            </div>
+          </div>
+        </div>;
+      })}
       {!loading&&!messages.length&&<p className="text-xs text-slate-500">No messages yet.</p>}
     </div>
     {error&&<p role="alert" className="break-words bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
-    <form onSubmit={send} className="flex items-end gap-2 border-t p-2">
-      <textarea aria-label={"Reply to "+name} disabled={busy} maxLength={5000} required rows={2} value={draft} onChange={event=>setDraft(event.target.value)} placeholder={"Message "+name+"…"} className="min-w-0 flex-1 resize-y rounded-lg border p-2 text-[16px] leading-5 sm:text-xs"/>
-      <button type="submit" disabled={busy||!draft.trim()} className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">{busy?"Sending…":"Send"}</button>
+    <form onSubmit={send} className={messengerMode?"flex shrink-0 items-end gap-2 border-t bg-white p-3 sm:px-5":"flex items-end gap-2 border-t p-2"}>
+      <textarea aria-label={"Reply to "+name} disabled={busy} maxLength={5000} required rows={messengerMode?1:2} value={draft} onChange={event=>setDraft(event.target.value)} placeholder={messengerMode?"Type a message…":"Message "+name+"…"} className={messengerMode?"min-w-0 flex-1 resize-none rounded-2xl border bg-slate-50 px-4 py-3 text-[16px] leading-5 outline-none focus:border-primary sm:text-sm":"min-w-0 flex-1 resize-y rounded-lg border p-2 text-[16px] leading-5 sm:text-xs"} onKeyDown={event=>{if(messengerMode&&event.key==="Enter"&&!event.shiftKey&&!event.nativeEvent.isComposing){event.preventDefault();if(!busy&&draft.trim())event.currentTarget.form?.requestSubmit();}}}/>
+      <button type="submit" aria-label="Send message" disabled={busy||!draft.trim()} className={messengerMode?"flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-50":"rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50"}>{messengerMode?<Send className="h-5 w-5" aria-hidden="true"/>:busy?"Sending…":"Send"}</button>
     </form>
   </section>;
 }
@@ -107,6 +137,9 @@ export function RoomAdminInbox({ messengerMode = false }: { messengerMode?: bool
   const [conversations,setConversations]=useState<MessageConversation[]>([]);
   const [officialAdminId,setOfficialAdminId]=useState("");
   const [openIds,setOpenIds]=useState<string[]>([]);
+  const [selectedId,setSelectedId]=useState<string|null>(null);
+  const [search,setSearch]=useState("");
+  const [drafts,setDrafts]=useState<Record<string,string>>({});
   const [error,setError]=useState(""),[loading,setLoading]=useState(true);
   // A dismissed chat opens again only when another incoming message arrives.
   const seenIncoming=useRef(new Map<string,string>()),hasLoaded=useRef(false);
@@ -132,38 +165,44 @@ export function RoomAdminInbox({ messengerMode = false }: { messengerMode?: bool
         }
         hasLoaded.current=true;
         setOfficialAdminId(data.officialAdminId);setConversations(list);setError("");
-        if(newChats.length)setOpenIds(current=>[...new Set([...current,...newChats])]);
+        if(!messengerMode&&newChats.length)setOpenIds(current=>[...new Set([...current,...newChats])]);
       }catch(e){if(alive)setError(officeError(e));}finally{inFlight=false;if(alive)setLoading(false);}
     }
     void load();const timer=window.setInterval(load,5000);
     return()=>{alive=false;window.clearInterval(timer);};
-  },[]);
+  },[messengerMode]);
   const openChats=openIds.map(id=>conversations.find(conversation=>conversation.id===id)).filter((conversation):conversation is MessageConversation=>Boolean(conversation));
-  return <section className="space-y-3">
-    {messengerMode ? <>
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-white px-4 py-3"><div><h2 className="text-lg font-bold">Messenger</h2><p className="text-xs text-slate-500">RoomKhoj Admin · Private customer messages</p></div><SoundToggle/></div>
-      {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(260px,340px)_minmax(0,1fr)]">
-        <div aria-label="Customer conversations" className="min-w-0 overflow-hidden rounded-2xl border bg-white">
-          <div className="border-b px-4 py-3"><h3 className="font-semibold">Messages</h3><p className="text-xs text-slate-500">Customer inbox</p></div>
-          <div className="max-h-[65vh] overflow-y-auto">
-            {loading?<p className="p-4 text-sm text-slate-500">Loading chats…</p>:!conversations.length?<p className="p-4 text-sm text-slate-500">No room chats yet.</p>:conversations.map(conversation=>{
-              const customerName=conversation.otherUser?.name||"Client";
-              const initials=customerName.trim().split(/\\s+/).slice(0,2).map(part=>part.charAt(0)).join("").toUpperCase()||"C";
-              const selected=openIds.includes(conversation.id);
-              return <button key={conversation.id} type="button" aria-pressed={selected} onClick={()=>setOpenIds(current=>current.includes(conversation.id)?current:[...current,conversation.id])} className={"flex w-full min-w-0 items-center gap-3 border-b px-3 py-3 text-left transition-colors "+(selected?"bg-primary/10":"hover:bg-slate-50")}>
-                <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">{initials}{Number(conversation.unreadCount)>0&&<span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-green-500"/>}</span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-900">{customerName}</span><span className="mt-1 block truncate text-xs text-slate-500">{conversation.lastMessage?.content||"Open conversation"}</span></span>
-                <span className="flex shrink-0 flex-col items-end gap-1">{conversation.lastMessageAt&&<span className="text-[10px] text-slate-400">{new Date(conversation.lastMessageAt).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</span>}{Number(conversation.unreadCount)>0&&<span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground">{conversation.unreadCount}</span>}</span>
-              </button>;
-            })}
-          </div>
+  const selectedConversation=conversations.find(conversation=>conversation.id===selectedId);
+  const query=search.trim().toLocaleLowerCase();
+  const filtered=conversations.filter(conversation=>!query||`${conversation.otherUser?.name||"Client"} ${conversation.lastMessage?.content||""}`.toLocaleLowerCase().includes(query));
+  if(messengerMode)return <section aria-label="Agent inbox" className="flex h-full min-h-0 min-w-0 flex-col">
+    {error&&<p role="alert" className="shrink-0 break-words border-b bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+    <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(255px,330px)_minmax(0,1fr)]">
+      <aside aria-label="Customer conversations" className={(selectedConversation?"hidden md:flex":"flex")+" min-h-0 min-w-0 flex-col border-r bg-white"}>
+        <div className="shrink-0 border-b px-3 py-3">
+          <div className="mb-3 flex items-center justify-between gap-2"><h3 className="font-bold text-slate-900">Chats</h3><SoundToggle/></div>
+          <label className="flex items-center gap-2 rounded-xl border bg-slate-50 px-3 py-2 text-slate-500"><Search className="h-4 w-4 shrink-0" aria-hidden="true"/><input aria-label="Search chats" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search chats" className="min-w-0 flex-1 bg-transparent text-[16px] text-slate-900 outline-none sm:text-sm"/>{search&&<button type="button" aria-label="Clear search" onClick={()=>setSearch("")}><X className="h-4 w-4"/></button>}</label>
         </div>
-        <div className="min-w-0 space-y-3">
-          {openChats.length?<div className="grid min-w-0 items-start gap-3 xl:grid-cols-2">{openChats.map(conversation=><UserChatBox key={conversation.id} conversation={conversation} officialAdminId={officialAdminId} onClose={()=>setOpenIds(current=>current.filter(id=>id!==conversation.id))}/>)}</div>:<div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed bg-white p-6 text-center"><MessageCircle className="mb-3 h-10 w-10 text-slate-300" aria-hidden="true"/><p className="font-semibold text-slate-700">Your messages</p><p className="mt-1 text-sm text-slate-500">ग्राहकको message हेर्न बायाँपट्टि नाम छान्नुहोस्। नयाँ unread message आउँदा chat आफैँ खुल्छ।</p></div>}
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {loading?<p className="p-4 text-sm text-slate-500">Loading chats…</p>:!filtered.length?<p className="p-4 text-sm text-slate-500">{search?"No matching chats.":"No chats yet."}</p>:filtered.map(conversation=>{
+            const customerName=conversation.otherUser?.name||"Client";
+            const selected=selectedId===conversation.id;
+            const unread=Number(conversation.unreadCount)||0;
+            return <button key={conversation.id} type="button" aria-label={"Open chat with "+customerName} aria-pressed={selected} onClick={()=>setSelectedId(conversation.id)} className={"flex w-full min-w-0 items-center gap-3 border-b border-slate-100 px-3 py-3 text-left transition-colors "+(selected?"border-l-4 border-l-primary bg-primary/5":"hover:bg-slate-50")}>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">{initials(customerName)}</span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-900">{customerName}</span><span className={"mt-1 block truncate text-xs "+(unread?"font-medium text-slate-700":"text-slate-500")}>{conversation.lastMessage?.senderId===officialAdminId?"You: ":""}{conversation.lastMessage?.content||"Open conversation"}</span></span>
+              <span className="flex shrink-0 flex-col items-end gap-1 text-[11px] text-slate-500">{messageTime(conversation.lastMessageAt,true)}{unread>0&&<span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground">{unread}<span className="sr-only"> unread</span></span>}</span>
+            </button>;
+          })}
         </div>
+      </aside>
+      <div className={(selectedConversation?"flex":"hidden md:flex")+" min-h-0 min-w-0 flex-col bg-slate-100"}>
+        {selectedConversation?<UserChatBox key={selectedConversation.id} conversation={selectedConversation} officialAdminId={officialAdminId} onClose={()=>setSelectedId(null)} messengerMode draftValue={drafts[selectedConversation.id]||""} onDraftChange={value=>setDrafts(current=>({...current,[selectedConversation.id]:value}))}/>:<div className="flex min-h-0 flex-1 flex-col items-center justify-center p-8 text-center"><div className="mb-4 rounded-full bg-white p-5 text-primary shadow-sm"><MessageCircle className="h-10 w-10" aria-hidden="true"/></div><h3 className="font-bold text-slate-800">RoomKhoj Agent</h3><p className="mt-1 text-sm text-slate-500">Select a chat to start.</p></div>}
       </div>
-    </> : <>
+    </div>
+  </section>;
+  return <section className="space-y-3">
+
       <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-lg font-bold">Room Khoj chatbox</h2><p className="text-xs text-slate-500">Admin only · हरेक user को छुट्टै chat र reply</p></div><SoundToggle/></div>
       {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <div aria-label="Customer conversations" className="flex max-h-44 flex-wrap gap-2 overflow-y-auto rounded-xl border bg-white p-2">
@@ -173,6 +212,5 @@ export function RoomAdminInbox({ messengerMode = false }: { messengerMode?: bool
         </button>)}
       </div>
       {openChats.length?<div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">{openChats.map(conversation=><UserChatBox key={conversation.id} conversation={conversation} officialAdminId={officialAdminId} onClose={()=>setOpenIds(current=>current.filter(id=>id!==conversation.id))}/>)}</div>:<p className="rounded-xl border border-dashed p-6 text-center text-xs text-slate-500">User छानेर chat खोल्नुहोस्। नयाँ unread message आउँदा छुट्टै box खुल्छ।</p>}
-    </>}
   </section>;
 }
