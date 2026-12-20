@@ -5,7 +5,7 @@ import { privateApi } from '@/http/api/privateApi';
 import TemporaryVideos from './temporary-videos';
 
 type Vehicle={id:string;vehicleType:string;photoUrl?:string|null;providerName?:string|null;ratePerKm:number;baseFare:number;description?:string|null;phoneViewCount?:number;averageRating?:number;reviewCount?:number};
-type Quote={distanceKm:number;ratePerKm:number;baseFare:number;estimatedFare:number};
+type Quote={vehicleId:string;distanceKm:number;ratePerKm:number;baseFare:number;estimatedFare:number};
 type Review={id:string;reviewerName:string;rating:number;comment:string;createdAt:string};
 
 export default function RoomShiftingPage(){
@@ -80,11 +80,26 @@ export default function RoomShiftingPage(){
   finally{setBusy(false)}
  }
 
+ const validPhone=/^\+?\d{7,15}$/.test(phone.replace(/[\s-]/g,''));
+ const [history,setHistory]=useState<Array<{id:string;pickupLocation:string;dropLocation:string;status:string;estimatedFare:number;createdAt:string}>|null>(null);
+ const [loadingHistory,setLoadingHistory]=useState(false);
+ async function refreshHistory(){
+  setLoadingHistory(true);
+  setHistory(null);
+  try{
+   const {data}=await privateApi.get('/room-shifting/bookings/mine');
+   const rows=data?.data??data;
+   if(!Array.isArray(rows))throw new Error();
+   setHistory(rows);
+  }catch{setMessage('बुकिङ हेर्न सकिएन। लगइन जाँचेर फेरि प्रयास गर्नुहोस्।')}
+  finally{setLoadingHistory(false)}
+ }
  async function book(){
-  if(!quote||!pickup.trim()||!drop.trim()||!/^[+0-9\\s-]{7,16}$/.test(phone.trim()))return;
+  if(!quote||!pickup.trim()||!drop.trim()||!validPhone)return;
   setBusy(true);
   try{
-   await privateApi.post('/room-shifting/bookings',{vehicleId,pickupLocation:pickup.trim(),dropLocation:drop.trim(),distanceKm:Number(km),customerPhone:phone.trim(),notes:notes.trim()});
+   await privateApi.post('/room-shifting/bookings',{vehicleId,estimatedFare:quote.estimatedFare,pickupLocation:pickup.trim(),dropLocation:drop.trim(),distanceKm:Number(km),customerPhone:phone.trim(),notes:notes.trim()});
+   void refreshHistory();
    setMessage('बुकिङ अनुरोध पठाइयो। RoomKhoj ले तपाईंलाई सम्पर्क गर्नेछ।');
    setQuote(null);setPickup('');setDrop('');setKm('');setPhone('');setNotes('');
   }catch(error:any){setMessage(error?.response?.data?.message||'बुकिङ पठाउन सकिएन। लगइन गरेर फेरि प्रयास गर्नुहोस्।')}
@@ -98,6 +113,15 @@ export default function RoomShiftingPage(){
    <button type="button" onClick={()=>setActiveSection('temporary')} className={'rounded-lg px-3 py-2 text-sm font-bold '+(activeSection==='temporary'?'bg-white text-red-700 shadow-sm':'text-slate-600')}>Temporary</button>
   </div>
   {activeSection==='vehicles'&&<>
+  <section className="mb-4 rounded-xl border bg-white p-3">
+   <button type="button" className="font-bold text-red-700" disabled={loadingHistory||busy} onClick={refreshHistory}>{loadingHistory?'खोज्दै…':history?'बुकिङ अद्यावधिक गर्नुहोस्':'मेरो बुकिङ हेर्नुहोस्'}</button>
+   {history&&<button className="float-right" onClick={()=>setHistory(null)}>बन्द गर्नुहोस्</button>}
+   {history?.length===0&&<p>अझै बुकिङ छैन।</p>}
+   {history?.map(b=><article key={b.id} className="mt-3 border-t pt-2 text-sm">
+    <b>{b.pickupLocation} → {b.dropLocation}</b>
+    <p>{new Date(b.createdAt).toLocaleString()} · रु. {Number(b.estimatedFare).toLocaleString()} · {b.status}</p>
+   </article>)}
+  </section>
   {message&&<p role="status" className="mb-4 rounded-xl bg-slate-100 p-3 text-sm">{message}</p>}
   <div className="mb-4 flex justify-end"><button type="button" onClick={()=>setShowAddVehicle(v=>!v)} className="rounded-full border border-red-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-red-700 shadow-sm hover:bg-red-50">＋ {vehicleCategory==='loader'?'लोडर थप्नुहोस्':'आफ्नो गाडी थप्नुहोस्'}</button></div>
   <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1"><button type="button" onClick={()=>setVehicleCategory('all')} className={'rounded-lg px-2 py-1.5 text-xs font-bold '+(vehicleCategory==='all'?'bg-white text-red-700 shadow-sm':'text-slate-600')}>सबै गाडी</button><button type="button" onClick={()=>setVehicleCategory('loader')} className={'rounded-lg px-2 py-1.5 text-xs font-bold '+(vehicleCategory==='loader'?'bg-white text-red-700 shadow-sm':'text-slate-600')}>लोडर सूची</button></div>
@@ -105,7 +129,7 @@ export default function RoomShiftingPage(){
    <label className="text-sm font-semibold">गाडीको प्रकार<input required maxLength={120} value={vehicleForm.vehicleType} onChange={e=>setVehicleForm(v=>({...v,vehicleType:e.target.value}))} placeholder="Loader / लोडर / Pickup / Mini Truck" className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>
    <label className="text-sm font-semibold">गाडीधनी/सेवा प्रदायक<input value={vehicleForm.providerName} onChange={e=>setVehicleForm(v=>({...v,providerName:e.target.value}))} placeholder="नाम" className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>
    <label className="text-sm font-semibold">फोन नम्बर<input required value={vehicleForm.phone} onChange={e=>setVehicleForm(v=>({...v,phone:e.target.value}))} placeholder="98XXXXXXXX" className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>
-   <label className="text-sm font-semibold">प्रति KM भाडा (रु.)<input required type="number" min="1" step="0.01" value={vehicleForm.ratePerKm} onChange={e=>setVehicleForm(v=>({...v,ratePerKm:e.target.value}))} className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>
+   <label className="text-sm font-semibold">प्रति KM भाडा (निश्चित भाडा भए ० राखेर आधार शुल्क भर्नुहोस्)<input required type="number" min="0" step="0.01" value={vehicleForm.ratePerKm} onChange={e=>setVehicleForm(v=>({...v,ratePerKm:e.target.value}))} className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>
    <label className="text-sm font-semibold">आधार शुल्क (रु.)<input type="number" min="0" step="0.01" value={vehicleForm.baseFare} onChange={e=>setVehicleForm(v=>({...v,baseFare:e.target.value}))} className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>
    <label className="text-sm font-semibold sm:col-span-2">गाडीको फोटो<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setVehiclePhoto(e.target.files?.[0]||null)} className="mt-1 block w-full rounded-xl border p-3 font-normal"/></label>
    <label className="text-sm font-semibold sm:col-span-2">थप विवरण (वैकल्पिक)<textarea value={vehicleForm.description} onChange={e=>setVehicleForm(v=>({...v,description:e.target.value}))} className="mt-1 w-full rounded-xl border p-3 font-normal" placeholder="क्षमता, सामान बोक्ने विवरण आदि"/></label>
@@ -138,23 +162,23 @@ export default function RoomShiftingPage(){
       <p className="mb-4 text-xs text-slate-500">तलका विवरण भरेपछि यही गाडीको अनुमानित भाडा देखिनेछ।</p>
       <div className="grid gap-3 sm:grid-cols-2">
        <label className="block text-sm font-semibold text-slate-700">कहाँबाट उठाउने?
-        <input required value={pickup} onChange={e=>setPickup(e.target.value)} placeholder="जस्तै: पोखरा, बगर" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 font-normal outline-none focus:border-red-400"/>
+        <input required maxLength={255} value={pickup} onChange={e=>setPickup(e.target.value)} placeholder="जस्तै: पोखरा, बगर" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 font-normal outline-none focus:border-red-400"/>
        </label>
        <label className="block text-sm font-semibold text-slate-700">कहाँ पुर्‍याउने?
-        <input required value={drop} onChange={e=>setDrop(e.target.value)} placeholder="जस्तै: पोखरा, लेकसाइड" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 font-normal outline-none focus:border-red-400"/>
+        <input required maxLength={255} value={drop} onChange={e=>setDrop(e.target.value)} placeholder="जस्तै: पोखरा, लेकसाइड" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 font-normal outline-none focus:border-red-400"/>
        </label>
        <label className="block text-sm font-semibold text-slate-700">दूरी (KM)
-        <input required type="number" min="0.1" step="0.1" value={km} onChange={e=>{setKm(e.target.value);setQuote(null)}} placeholder="उदाहरण: 8.5" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 font-normal outline-none focus:border-red-400"/>
+        <input required type="number" min="0.01" max="2000" step="0.01" value={km} onChange={e=>{setKm(e.target.value);setQuote(null)}} placeholder="उदाहरण: 8.5" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 font-normal outline-none focus:border-red-400"/>
        </label>
        <label className="block text-sm font-semibold text-slate-700">तपाईंको फोन नम्बर
-        <span className="relative mt-1.5 block"><Phone className="absolute left-3 top-3.5 h-4 w-4 text-slate-400"/><input required value={phone} onChange={e=>setPhone(e.target.value)} placeholder="98XXXXXXXX" className="w-full rounded-xl border border-slate-300 bg-white p-3 pl-10 font-normal outline-none focus:border-red-400"/></span>
+        <span className="relative mt-1.5 block"><Phone className="absolute left-3 top-3.5 h-4 w-4 text-slate-400"/><input required maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)} placeholder="98XXXXXXXX" className="w-full rounded-xl border border-slate-300 bg-white p-3 pl-10 font-normal outline-none focus:border-red-400"/></span>
        </label>
        <label className="block text-sm font-semibold text-slate-700 sm:col-span-2">सामान तथा थप जानकारी (वैकल्पिक)
-        <span className="relative mt-1.5 block"><Package className="absolute left-3 top-3.5 h-4 w-4 text-slate-400"/><textarea value={notes} onChange={e=>setNotes(e.target.value)} placeholder="जस्तै: १ वटा बेड, २ वटा दराज, तेस्रो तला आदि" className="min-h-20 w-full rounded-xl border border-slate-300 bg-white p-3 pl-10 font-normal outline-none focus:border-red-400"/></span>
+        <span className="relative mt-1.5 block"><Package className="absolute left-3 top-3.5 h-4 w-4 text-slate-400"/><textarea maxLength={2000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="जस्तै: १ वटा बेड, २ वटा दराज, तेस्रो तला आदि" className="min-h-20 w-full rounded-xl border border-slate-300 bg-white p-3 pl-10 font-normal outline-none focus:border-red-400"/></span>
        </label>
       </div>
       <button type="button" disabled={busy||!km||Number(km)<=0} onClick={calculate} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 p-3 font-bold text-white disabled:opacity-50"><Calculator className="h-4 w-4"/>{busy?'कृपया पर्खनुहोस्…':'अनुमानित भाडा हिसाब गर्नुहोस्'}</button>
-      {quote&&<div className="mt-4 rounded-xl border border-red-100 bg-white p-4">
+      {quote&&quote.vehicleId===v.id&&Number(quote.distanceKm)===Number(km)&&<div className="mt-4 rounded-xl border border-red-100 bg-white p-4">
        <h4 className="mb-3 font-bold text-slate-900">तपाईंले छानेको विवरण</h4>
        <div className="grid gap-2 text-sm sm:grid-cols-2">
         <p className="text-slate-600">गाडी <b className="block text-slate-900">{v.vehicleType}</b></p>
@@ -162,7 +186,7 @@ export default function RoomShiftingPage(){
         <p className="text-slate-600">दूरी <b className="block text-slate-900">{quote.distanceKm} KM</b></p>
         <p className="text-slate-600">सामान/थप जानकारी <b className="block whitespace-pre-wrap text-slate-900">{notes.trim()||'उल्लेख गरिएको छैन'}</b></p>
        </div>
-       <div className="mt-4 rounded-xl bg-red-50 p-4"><p className="text-sm text-slate-600">{quote.distanceKm} KM × रु. {quote.ratePerKm} + आधार शुल्क रु. {quote.baseFare}</p><p className="my-1 text-2xl font-black text-red-700">अनुमानित भाडा: रु. {Number(quote.estimatedFare).toLocaleString()}</p><p className="mb-3 text-xs text-slate-500">यो अनुमानित भाडा हो; अन्तिम रकम चालक/प्रशासनले पुष्टि गर्नेछ।</p><button type="button" disabled={busy||!pickup.trim()||!drop.trim()||!/^[+0-9\\s-]{7,16}$/.test(phone.trim())} onClick={book} className="w-full rounded-xl bg-red-700 p-3 font-bold text-white disabled:opacity-50">बुकिङ अनुरोध पठाउनुहोस्</button></div>
+       <div className="mt-4 rounded-xl bg-red-50 p-4"><p className="text-sm text-slate-600">{quote.distanceKm} KM × रु. {quote.ratePerKm} + आधार शुल्क रु. {quote.baseFare}</p><p className="my-1 text-2xl font-black text-red-700">अनुमानित भाडा: रु. {Number(quote.estimatedFare).toLocaleString()}</p><p className="mb-3 text-xs text-slate-500">यो अनुमानित भाडा हो। अन्तिम रकम चालक/प्रशासनले पुष्टि गर्नेछ।</p>{!validPhone&&<p className="mb-2 text-sm text-red-700">बुकिङका लागि ७ देखि १५ अंकको फोन नम्बर राख्नुहोस्।</p>}<button type="button" disabled={busy||!pickup.trim()||!drop.trim()||!validPhone} onClick={book} className="w-full rounded-xl bg-red-700 p-3 font-bold text-white disabled:opacity-50">बुकिङ अनुरोध पठाउनुहोस्</button></div>
       </div>}
      </div>}
 
