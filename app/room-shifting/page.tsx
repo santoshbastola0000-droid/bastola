@@ -2,14 +2,12 @@
 import { useEffect, useState } from 'react';
 import { Truck, Calculator, MapPin, Route, Phone, Package, CheckCircle2, Star, Eye } from 'lucide-react';
 import { privateApi } from '@/http/api/privateApi';
-import TemporaryVideos from './temporary-videos';
 
 type Vehicle={id:string;vehicleType:string;photoUrl?:string|null;providerName?:string|null;ratePerKm:number;baseFare:number;description?:string|null;phoneViewCount?:number;averageRating?:number;reviewCount?:number};
 type Quote={vehicleId:string;distanceKm:number;ratePerKm:number;baseFare:number;estimatedFare:number};
 type Review={id:string;reviewerName:string;rating:number;comment:string;createdAt:string};
 
 export default function RoomShiftingPage(){
- const [activeSection,setActiveSection]=useState<'vehicles'|'temporary'>('vehicles');
  const [vehicles,setVehicles]=useState<Vehicle[]>([]);
  const [vehicleCategory,setVehicleCategory]=useState<'all'|'loader'>('all');
  const [vehicleId,setVehicleId]=useState('');
@@ -109,11 +107,6 @@ export default function RoomShiftingPage(){
 
  return <main className="mx-auto max-w-4xl p-4 pb-24">
   <header className="mb-6 flex items-center gap-3"><span className="rounded-2xl bg-red-50 p-3 text-red-700"><Truck className="h-7 w-7"/></span><div><h1 className="text-2xl font-black text-slate-900">Room Shifting</h1><p className="text-sm text-slate-600">गाडी छान्नुहोस्, यात्रा विवरण राख्नुहोस् र अनुमानित भाडा हेर्नुहोस्।</p></div></header>
-  <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
-   <button type="button" onClick={()=>setActiveSection('vehicles')} className={'rounded-lg px-3 py-2 text-sm font-bold '+(activeSection==='vehicles'?'bg-white text-red-700 shadow-sm':'text-slate-600')}>गाडी सूची</button>
-   <button type="button" onClick={()=>setActiveSection('temporary')} className={'rounded-lg px-3 py-2 text-sm font-bold '+(activeSection==='temporary'?'bg-white text-red-700 shadow-sm':'text-slate-600')}>Temporary</button>
-  </div>
-  {activeSection==='vehicles'&&<>
   <section className="mb-4 rounded-xl border bg-white p-3">
    <button type="button" className="font-bold text-red-700" disabled={loadingHistory||busy} onClick={refreshHistory}>{loadingHistory?'खोज्दै…':history?'बुकिङ अद्यावधिक गर्नुहोस्':'मेरो बुकिङ हेर्नुहोस्'}</button>
    {history&&<button className="float-right" onClick={()=>setHistory(null)}>बन्द गर्नुहोस्</button>}
@@ -229,7 +222,5 @@ export default function RoomShiftingPage(){
      </article>)}
    </div>
   </section>
-  </>}
-  {activeSection==='temporary'&&<TemporaryVideos />}
  </main>
 }
