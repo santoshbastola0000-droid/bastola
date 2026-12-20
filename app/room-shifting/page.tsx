@@ -20,6 +20,7 @@ export default function RoomShiftingPage(){
  const [reviewBusy,setReviewBusy]=useState('');
  const [pickup,setPickup]=useState('');
  const [drop,setDrop]=useState('');
+ const [demoKm,setDemoKm]=useState('5');
  const [km,setKm]=useState('');
  const [phone,setPhone]=useState('');
  const [notes,setNotes]=useState('');
@@ -208,6 +209,26 @@ export default function RoomShiftingPage(){
     </article>
    })}
   </div>}
+  <section className="mt-6 rounded-2xl border bg-slate-50 p-4">
+   <h2 className="font-bold">डेमो गाडी · भाडा तुलना</h2>
+   <p className="text-sm text-slate-600">यी नमुना दर हुन्। डेमो गाडीमा फोन वा बुकिङ गर्न मिल्दैन।</p>
+   <label className="my-3 flex items-center gap-3 text-sm">दूरी (KM)
+    <input className="w-28 rounded-lg border p-2" type="number" min="0.01" max="2000" step="0.01" value={demoKm} onChange={e=>setDemoKm(e.target.value)}/>
+   </label>
+   <div className="grid gap-3 sm:grid-cols-2">
+    {[
+      {name:'मिनी पिकअप',base:500,rate:60},
+      {name:'बोलेरो पिकअप',base:750,rate:80},
+      {name:'मिनी ट्रक',base:1200,rate:100},
+      {name:'लोडर',base:1500,rate:0}
+    ].filter(v=>vehicleCategory==='all'||v.name==='लोडर').map(v=>
+     <article key={v.name} className="rounded-xl border bg-white p-4">
+      <h3 className="flex items-center gap-2 font-bold"><Truck className="h-5 w-5 text-red-700"/>{v.name}<span className="text-xs text-amber-800">डेमो</span></h3>
+      <p className="my-2 text-sm">रु. {v.base} {v.rate?'+ रु. '+v.rate+' प्रति KM':'निश्चित भाडा'}</p>
+      <strong className="text-red-700">{Number(demoKm)>0&&Number(demoKm)<=2000?'रु. '+(v.base+v.rate*Number(demoKm)).toLocaleString('en-US',{maximumFractionDigits:2}):'सही दूरी राख्नुहोस्'}</strong>
+     </article>)}
+   </div>
+  </section>
   </>}
   {activeSection==='temporary'&&<TemporaryVideos />}
  </main>
