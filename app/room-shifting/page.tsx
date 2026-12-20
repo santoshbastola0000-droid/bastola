@@ -54,6 +54,13 @@ export default function RoomShiftingPage(){
  const [loaderPricing,setLoaderPricing]=useState<'hourly'|'fixed'>('hourly');
  const [vehicleForm,setVehicleForm]=useState({vehicleType:'',providerName:'',phone:'',ratePerKm:'',baseFare:'0',description:'',loaderTeamSize:'1',loaderRatePerHour:''});
  const [vehiclePhoto,setVehiclePhoto]=useState<File|null>(null);
+ const [photoPreview,setPhotoPreview]=useState('');
+ useEffect(()=>{
+  if(!vehiclePhoto){setPhotoPreview('');return}
+  const url=URL.createObjectURL(vehiclePhoto);
+  setPhotoPreview(url);
+  return()=>URL.revokeObjectURL(url);
+ },[vehiclePhoto]);
 
  useEffect(()=>{
   let active=true;
@@ -186,10 +193,10 @@ export default function RoomShiftingPage(){
    </>:<>
    <label className="text-sm font-semibold">कामदारको संख्या<input required type="number" min="1" max="100" step="1" value={vehicleForm.loaderTeamSize} onChange={e=>setVehicleForm(v=>({...v,loaderTeamSize:e.target.value}))} className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>
    <label className="text-sm font-semibold">सेवा दर<select value={loaderPricing} onChange={e=>setLoaderPricing(e.target.value as 'hourly'|'fixed')} className="mt-1 w-full rounded-xl border bg-white p-3 font-normal"><option value="hourly">समूहको प्रति घण्टा दर</option><option value="fixed">समूहको निश्चित रकम</option></select></label>
-   <label className="text-sm font-semibold">{loaderPricing==='hourly'?'सबै कामदारको प्रति घण्टा जम्मा रकम (रु.)':'सबै कामदारको निश्चित जम्मा रकम (रु.)'}<input required type="number" min="0.01" step="0.01" value={loaderPricing==='hourly'?vehicleForm.loaderRatePerHour:vehicleForm.baseFare} onChange={e=>setVehicleForm(v=>({...v,[loaderPricing==='hourly'?'loaderRatePerHour':'baseFare']:e.target.value}))} className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>
+   <label className="text-sm font-semibold">{loaderPricing==='hourly'?'प्रति घण्टा जम्मा रकम (रु.)':'जम्मा निश्चित रकम (रु.)'}<input required type="number" min="0.01" step="0.01" value={loaderPricing==='hourly'?vehicleForm.loaderRatePerHour:vehicleForm.baseFare} onChange={e=>setVehicleForm(v=>({...v,[loaderPricing==='hourly'?'loaderRatePerHour':'baseFare']:e.target.value}))} className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>
    </>}
-   <label className="text-sm font-semibold sm:col-span-2">{addKind==='loader'?'लोडर / समूह प्रमुखको फोटो':'गाडीको फोटो'} (वैकल्पिक)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setVehiclePhoto(e.target.files?.[0]||null)} className="mt-1 block w-full rounded-xl border p-3 font-normal"/></label>
-   <label className="text-sm font-semibold sm:col-span-2">सेवा प्रदायकको भनाइ / Description (वैकल्पिक)<textarea rows={4} maxLength={3000} value={vehicleForm.description} onChange={e=>setVehicleForm(v=>({...v,description:e.target.value}))} className="mt-1 w-full rounded-xl border p-3 font-normal" placeholder={addKind==='loader'?'जस्तै: हामी २ जना छौं। १ घण्टाको जम्मा रु. ६००, तला चढाउने र सामान झार्ने सेवा उपलब्ध।':'जस्तै: गाडीको क्षमता, सामान बोक्ने सेवा, उपलब्ध समय र आफ्नो भनाइ।'}/></label>
+   <label className="text-sm font-semibold sm:col-span-2">{addKind==='loader'?'लोडर / समूह प्रमुखको फोटो':'गाडीको फोटो'} (वैकल्पिक)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setVehiclePhoto(e.target.files?.[0]||null)} className="mt-1 block w-full rounded-xl border p-3 font-normal"/>{photoPreview&&<img src={photoPreview} alt="छानिएको फोटो" className="mt-3 h-28 w-28 rounded-xl border object-cover"/>}</label>
+   <label className="text-sm font-semibold sm:col-span-2">आफ्नो भनाइ (वैकल्पिक)<textarea rows={4} maxLength={3000} value={vehicleForm.description} onChange={e=>setVehicleForm(v=>({...v,description:e.target.value}))} className="mt-1 w-full rounded-xl border p-3 font-normal" placeholder={addKind==='loader'?'जस्तै: हामी २ जना छौं, सामान चढाउँछौं र झार्छौं।':'गाडीको क्षमता र आफ्नो भनाइ'}/></label>
    <div className="flex gap-2 sm:col-span-2"><button disabled={busy} className="flex-1 rounded-xl bg-red-700 p-3 font-bold text-white disabled:opacity-50">{busy?'पठाउँदै…':'गाडी विवरण पठाउनुहोस्'}</button><button type="button" onClick={()=>setShowAddVehicle(false)} className="rounded-xl border px-4 py-3 text-sm">बन्द</button></div>
   </form>}
   <div className="grid items-start gap-4 md:grid-cols-[minmax(260px,0.9fr)_minmax(0,1.65fr)] lg:gap-6">
@@ -211,7 +218,7 @@ export default function RoomShiftingPage(){
     </article>)}
    </aside>
    <section id="shifting-detail" className="min-w-0 scroll-mt-24" aria-label="छानिएको गाडीको विवरण">
-    <h2 className="mb-3 font-bold text-slate-900">गाडीको विवरण</h2>
+    <h2 className="mb-3 font-bold text-slate-900">{selectedVehicle&&isLoader(selectedVehicle)?'लोडरको विवरण':'गाडीको विवरण'}</h2>
     {selectedVehicle&&[selectedVehicle].map(v=><article key={v.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
      <div>
       <div className="grid grid-cols-[116px_minmax(0,1fr)] gap-4 p-3 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-5 sm:p-5">
@@ -220,12 +227,12 @@ export default function RoomShiftingPage(){
        </div>
        <div className="min-w-0 py-1">
         <div className="mb-2 flex flex-wrap items-center gap-2"><h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">{v.vehicleType}</h2>{v.demo&&<span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">डेमो</span>}</div>
-        <p className="mb-3 text-sm text-slate-600">{v.providerName||(v.demo?'नमुना गाडी':'RoomKhoj गाडी सेवा')}</p>
+        <p className="mb-3 text-sm text-slate-600">{v.providerName||(v.demo?'नमुना सेवा':isLoader(v)?'लोडर सेवा':'RoomKhoj गाडी सेवा')}</p>
         <div className="space-y-2 text-sm">
          {isLoader(v)?<>
           <p className="flex items-center gap-2 text-slate-700"><Users className="h-4 w-4 text-slate-400"/> <b>{v.loaderTeamSize? v.loaderTeamSize+' जना कामदार':'कामदार संख्या पुष्टि गर्नुहोस्'}</b></p>
           <p className="text-lg font-bold text-red-700">{priceLabel(v)}</p>
-          <p className="text-xs text-slate-500">देखाइएको रकम सम्पूर्ण समूहको हो।</p>
+          <p className="text-xs text-slate-500">समूहको जम्मा रकम</p>
          </>:<>
           <p className="flex items-center gap-2 text-slate-700"><Route className="h-4 w-4 text-slate-400"/> प्रति KM <b>रु. {Number(v.ratePerKm).toLocaleString()}</b></p>
           <p className="flex items-center gap-2 text-slate-700"><CheckCircle2 className="h-4 w-4 text-slate-400"/> आधार शुल्क <b>रु. {Number(v.baseFare).toLocaleString()}</b></p>
@@ -234,7 +241,7 @@ export default function RoomShiftingPage(){
        </div>
       </div>
       <div className="mx-4 mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:mx-5">
-       <h3 className="mb-2 font-bold text-slate-900">{v.demo?'सेवाको नमुना विवरण':'सेवा प्रदायकको आफ्नै भनाइ'}</h3>
+       <h3 className="mb-2 font-bold text-slate-900">{v.demo?'सेवाको नमुना विवरण':'सेवा प्रदायकको भनाइ'}</h3>
        <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{v.description||'सेवा प्रदायकले विवरण थप्नुभएको छैन।'}</p>
       </div>
      </div>
