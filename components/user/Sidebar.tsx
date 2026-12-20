@@ -24,6 +24,7 @@ import {
   ShieldAlert,
   Gift,
   MapPin,
+  Video,
   Armchair,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -75,6 +76,7 @@ const navItems = [
     icon: CheckCircle,
   },
   { title: "Wallet", href: "/user/dashboard/wallet", icon: Wallet },
+  { title: "Office CCTV", href: "/staff/cctv", icon: Video },
   {
     title: "Staff Tracking",
     href: "/staff/tracking",
@@ -135,12 +137,14 @@ function SidebarBody({
   onNavClick,
   onCollapse,
   showCollapseBtn,
+  cctvAllowed,
   staffTrackingAllowed,
 }: {
   collapsed: boolean;
   onNavClick?: () => void;
   onCollapse?: () => void;
   showCollapseBtn?: boolean;
+  cctvAllowed: boolean;
   staffTrackingAllowed: boolean;
 }) {
   const router = useRouter();
@@ -211,6 +215,7 @@ function SidebarBody({
       <nav className="flex-1 overflow-y-auto p-3 space-y-0.5 mt-2">
         <TooltipProvider delayDuration={0}>
           {navItems.map((item) => {
+            if (item.href === "/staff/cctv" && !cctvAllowed) return null;
             if (item.href === "/staff/tracking" && !staffTrackingAllowed) {
               return null;
             }
@@ -320,6 +325,7 @@ export function UserSidebar({
   onClose,
 }: UserSidebarProps) {
   const user = useUserStore((state) => state.user);
+  const [cameraUser, setCameraUser] = useState("");
   const [staffTrackingAllowed, setStaffTrackingAllowed] = useState(false);
 
   useEffect(() => {
@@ -335,6 +341,7 @@ export function UserSidebar({
       .then((result) => {
         if (!cancelled) {
           setStaffTrackingAllowed(Boolean(result?.allowed));
+          setCameraUser(result && "cctv" in result && result.cctv === true ? String(user?.id) : "");
         }
       })
       .catch(() => {
@@ -364,7 +371,7 @@ export function UserSidebar({
           <SidebarBody
             collapsed={false}
             onNavClick={onClose}
-            staffTrackingAllowed={staffTrackingAllowed}
+            cctvAllowed={Boolean(user?.id) && cameraUser === String(user?.id)} staffTrackingAllowed={staffTrackingAllowed}
           />
         </div>
       </div>
@@ -378,7 +385,7 @@ export function UserSidebar({
         collapsed={isCollapsed}
         onCollapse={() => setIsCollapsed(!isCollapsed)}
         showCollapseBtn
-        staffTrackingAllowed={staffTrackingAllowed}
+        cctvAllowed={Boolean(user?.id) && cameraUser === String(user?.id)} staffTrackingAllowed={staffTrackingAllowed}
       />
     </div>
   );
