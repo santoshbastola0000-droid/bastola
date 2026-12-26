@@ -23,6 +23,7 @@ import { EngagementTracker } from "@/components/EngagementTracker";
 import { SiteNoticeBanner } from "@/components/common/site-notice";
 import { RoomKhojStartupSplash } from "@/components/RoomKhojStartupSplash";
 import { SecurityChallengeGate } from "@/components/SecurityChallengeGate";
+import { BackHistoryTracker } from "@/components/common/BackButton";
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -158,6 +159,7 @@ export default function RootLayout({
         <RoomKhojStartupSplash />
         <SecurityChallengeGate />
         <LanguageProvider>
+        <BackHistoryTracker />
         <SessionChecker />
         <OutsideQuietGame><AutoPushPermission /></OutsideQuietGame>
         <AutoLocationUpdate />

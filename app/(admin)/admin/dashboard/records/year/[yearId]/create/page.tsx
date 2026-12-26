@@ -1,4 +1,5 @@
 "use client";
+import { useRoomKhojBack } from "@/components/common/BackButton";
 
 import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -37,6 +38,7 @@ function normalizeRoomIdSearch(value: string) {
 export default function CreateDailyRecordPage() {
   const params = useParams();
   const router = useRouter();
+  const goBack = useRoomKhojBack("/admin/dashboard/records");
   const queryClient = useQueryClient();
   const recordYearId = String(params.yearId || "");
   const [roomSearch, setRoomSearch] = useState("");
@@ -156,7 +158,7 @@ export default function CreateDailyRecordPage() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5 p-4 md:p-6">
       <div className="flex items-center gap-3">
-        <Button variant="outline" size="icon" onClick={() => router.back()}><ArrowLeft className="h-4 w-4" /></Button>
+        <Button variant="outline" size="icon" onClick={() => goBack()}><ArrowLeft className="h-4 w-4" /></Button>
         <div>
           <h1 className="text-2xl font-bold">Daily Office Record</h1>
           <p className="text-sm text-muted-foreground">Customer details, destination, shown rooms and follow-up history.</p>
@@ -294,7 +296,7 @@ export default function CreateDailyRecordPage() {
           </CardContent>
         </Card>
 
-        <Card><CardContent className="space-y-4 p-5"><div className="space-y-2"><Label>Remarks / Follow-up Note</Label><Textarea value={form.remarks} onChange={(e) => setField("remarks", e.target.value)} placeholder="Call back date, response, next action..." rows={3} /></div><div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => router.back()} disabled={mutation.isPending}>Cancel</Button><Button type="submit" disabled={mutation.isPending}><Save className="mr-2 h-4 w-4" />{mutation.isPending ? "Saving..." : "Save Record"}</Button></div></CardContent></Card>
+        <Card><CardContent className="space-y-4 p-5"><div className="space-y-2"><Label>Remarks / Follow-up Note</Label><Textarea value={form.remarks} onChange={(e) => setField("remarks", e.target.value)} placeholder="Call back date, response, next action..." rows={3} /></div><div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => goBack()} disabled={mutation.isPending}>Cancel</Button><Button type="submit" disabled={mutation.isPending}><Save className="mr-2 h-4 w-4" />{mutation.isPending ? "Saving..." : "Save Record"}</Button></div></CardContent></Card>
       </form>
     </div>
   );

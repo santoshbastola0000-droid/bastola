@@ -1,4 +1,5 @@
 "use client";
+import { useRoomKhojBack } from "@/components/common/BackButton";
 
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -766,6 +767,7 @@ function RoomDetailSkeleton() {
 export default function RoomDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const goBack = useRoomKhojBack("/admin/dashboard/rooms");
   const id = params?.id as string;
 
   const { data, isLoading, error } = useQuery({
@@ -788,7 +790,7 @@ export default function RoomDetailPage() {
         <Button
           className="mt-4 cursor-pointer"
           variant="outline"
-          onClick={() => router.back()}
+          onClick={() => goBack()}
         >
           <ChevronLeft className="h-4 w-4 mr-2" /> फिर्ता जानुहोस्
         </Button>
@@ -846,7 +848,7 @@ export default function RoomDetailPage() {
             <div className="flex items-center gap-2 flex-shrink-0">
               <Button
                 variant="outline"
-                onClick={() => router.back()}
+                onClick={() => goBack()}
                 className="cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4 mr-2" aria-hidden /> फिर्ता

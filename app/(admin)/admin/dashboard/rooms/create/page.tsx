@@ -1,4 +1,5 @@
 "use client";
+import { useRoomKhojBack } from "@/components/common/BackButton";
 
 import { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -251,6 +252,7 @@ const TriToggle = ({
 
 export default function CreateRoomPage() {
   const router = useRouter();
+  const goBack = useRoomKhojBack("/admin/dashboard/rooms");
   const createRoomMutation = useCreateRoomMutation();
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState("basic");
@@ -889,7 +891,7 @@ export default function CreateRoomPage() {
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
-                onClick={() => router.back()}
+                onClick={() => goBack()}
                 className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors cursor-pointer flex-shrink-0"
                 aria-label="Go back"
               >

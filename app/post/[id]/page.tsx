@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Heart, MessageCircle } from "lucide-react";
+import { Heart, MessageCircle } from "lucide-react";
+import { BackButton } from "@/components/common/BackButton";
 
 import { HashtagText } from "@/components/social/HashtagText";
 import { PostShareButton } from "@/components/social/PostShareButton";
@@ -168,13 +169,7 @@ export default async function SocialPostPage({
 
       <article className="mx-auto max-w-[680px] overflow-hidden bg-white shadow-sm sm:rounded-2xl sm:border">
         <header className="flex items-center gap-3 border-b px-4 py-3">
-          <Link
-            href="/feed"
-            className="rounded-full p-2 hover:bg-slate-100"
-            aria-label="Back to feed"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
+          <BackButton fallback="/feed" iconOnly/>
 
           {media(post.author?.profilePhotoUrl) ? (
             <img

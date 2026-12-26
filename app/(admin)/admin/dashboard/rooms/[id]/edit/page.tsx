@@ -1,4 +1,5 @@
 "use client";
+import { useRoomKhojBack } from "@/components/common/BackButton";
 
 import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
@@ -49,6 +50,7 @@ import { LocationTab } from "./tabs/LocationTab";
 export default function EditRoomPage() {
   const params = useParams();
   const router = useRouter();
+  const goBack = useRoomKhojBack("/admin/dashboard/rooms");
   const queryClient = useQueryClient();
   const id = params?.id as string;
   const { user } = useUserRole();
@@ -504,7 +506,7 @@ export default function EditRoomPage() {
         </Alert>
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => goBack()}
           className="flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50 transition-colors text-sm"
         >
           <ChevronLeft className="h-4 w-4" aria-hidden /> Go back
@@ -524,7 +526,7 @@ export default function EditRoomPage() {
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
-                onClick={() => router.back()}
+                onClick={() => goBack()}
                 aria-label="Go back"
                 className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors cursor-pointer flex-shrink-0"
               >
