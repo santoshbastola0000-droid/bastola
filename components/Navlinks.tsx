@@ -40,6 +40,7 @@ export function NavLinks({
           home: "होम",
           feed: "फिड",
           rooms: "कोठा खोज्नुहोस्",
+          hotels: "होटल",
           jobs: "जागिर खोज्नुहोस्",
           game: "गेम",
           about: "हाम्रो बारेमा",
@@ -53,6 +54,7 @@ export function NavLinks({
           home: "Home",
           feed: "Feed",
           rooms: "Browse Rooms",
+          hotels: "Hotels",
           jobs: "Find Jobs",
           game: "Game",
           about: "About",
@@ -64,7 +66,7 @@ export function NavLinks({
         };
 
   const isActive = (path: string) =>
-    path === "/feed" ? pathname.startsWith("/feed") : pathname === path;
+    path === "/feed" || path === "/hotels" ? pathname === path || pathname.startsWith(path + "/") : pathname === path;
 
   const normalizedRole = String(userRole || "").toUpperCase();
   const showReferralOffer = normalizedRole !== "ADMIN";
@@ -81,6 +83,7 @@ export function NavLinks({
   const publicLinks = [
     { href: "/", label: labels.home, icon: Home },
     { href: "/rooms", label: labels.rooms, icon: Compass },
+        { href: "/hotels", label: labels.hotels, icon: Hotel },
     { href: "/jobs", label: labels.jobs, icon: BriefcaseBusiness },
     { href: "/games", label: labels.game, icon: Gamepad2 },
     { href: "/about", label: labels.about, icon: Sparkles },
@@ -91,6 +94,7 @@ export function NavLinks({
     ? [
         { href: "/feed", label: labels.feed, icon: UsersRound },
         { href: "/rooms", label: labels.rooms, icon: Compass },
+        { href: "/hotels", label: labels.hotels, icon: Hotel },
         { href: "/jobs", label: labels.jobs, icon: BriefcaseBusiness },
         { href: "/games", label: labels.game, icon: Gamepad2 },
         {

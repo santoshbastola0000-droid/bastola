@@ -24,21 +24,21 @@ export function LogoutConfirmDialog({
 }: LogoutConfirmDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent className="rounded-2xl border-red-100 bg-white text-slate-950 shadow-xl">
         <AlertDialogHeader>
-          <AlertDialogTitle>Are you sure you want to logout?</AlertDialogTitle>
+          <AlertDialogTitle className="text-red-700">Are you sure you want to logout?</AlertDialogTitle>
           <AlertDialogDescription>
             You will be redirected to the home page and will need to login again
             to access the admin panel.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="cursor-pointer">
+          <AlertDialogCancel className="cursor-pointer border-red-100 bg-white text-slate-800 hover:bg-red-50 hover:text-red-700">
             Cancel
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            className="bg-red-600 hover:bg-red-700 cursor-pointer"
+            className="bg-red-600 text-white hover:bg-red-700 cursor-pointer"
           >
             Logout
           </AlertDialogAction>

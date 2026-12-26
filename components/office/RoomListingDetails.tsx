@@ -51,13 +51,13 @@ function AdminRoomMessage({room,compact=false}: {room:AvailableRoom;compact?:boo
     }
     finally {pending.current=false;setBusy(false);}
   }
-  return <section id={messageId+"-box"} className={compact?"rounded-xl border border-border bg-card p-2.5 text-card-foreground":"rounded-2xl border border-border bg-card p-3 text-card-foreground sm:p-4"}>
-    <h3 className="flex items-center gap-1.5 text-xs font-semibold"><MessageCircle className="h-4 w-4 text-primary" aria-hidden="true"/>Message Room Khoj</h3>
-    {user?<form onSubmit={send} className="mt-2 flex items-end gap-2">
+  return <section id={messageId+"-box"} className={compact?"rounded-lg border border-border bg-card p-1.5 text-card-foreground":"rounded-2xl border border-border bg-card p-3 text-card-foreground sm:p-4"}>
+    <h3 className="flex items-center gap-1 text-[11px] font-semibold"><MessageCircle className="h-3.5 w-3.5 text-primary" aria-hidden="true"/>Message Room Khoj</h3>
+    {user?<form onSubmit={send} className={compact?"mt-1 flex items-end gap-1.5":"mt-2 flex items-end gap-2"}>
       <label className="sr-only" htmlFor={messageId}>Your private message</label>
-      <textarea id={messageId} required minLength={1} maxLength={2000} rows={1} value={message} onChange={e=>{setMessage(e.target.value);setSent(false);}} className="min-h-10 min-w-0 flex-1 resize-y rounded-xl border-0 bg-muted px-3 py-2 text-[16px] leading-6 sm:text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-      <button type="submit" disabled={busy||sent||!message.trim()} className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50">{busy?"Sending…":sent?"Sent ✓":"Send"}</button>
-    </form>:<Link href="/auth/login" onClick={()=>sessionStorage.setItem("roomkhoj_post_auth_redirect","/rooms?room="+encodeURIComponent(room.id))} className="mt-3 block rounded-xl bg-primary px-4 py-3 text-center text-sm font-semibold text-primary-foreground">Log in to message admin</Link>}
+      <textarea id={messageId} required minLength={1} maxLength={2000} rows={1} value={message} onChange={e=>{setMessage(e.target.value);setSent(false);}} className={compact?"min-h-9 min-w-0 flex-1 resize-y rounded-md border-0 bg-muted px-2 py-1.5 text-[16px] leading-5 sm:text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring":"min-h-10 min-w-0 flex-1 resize-y rounded-xl border-0 bg-muted px-3 py-2 text-[16px] leading-6 sm:text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"} />
+      <button type="submit" disabled={busy||sent||!message.trim()} className={compact?"inline-flex min-h-9 shrink-0 items-center justify-center rounded-md bg-primary px-2.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50":"inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50"}>{busy?"Sending…":sent?"Sent ✓":"Send"}</button>
+    </form>:<Link href="/auth/login" onClick={()=>sessionStorage.setItem("roomkhoj_post_auth_redirect","/rooms?room="+encodeURIComponent(room.id))} className={compact?"mt-1 flex min-h-9 items-center justify-center rounded-md bg-primary px-2 text-xs font-semibold text-primary-foreground":"mt-3 block rounded-xl bg-primary px-4 py-3 text-center text-sm font-semibold text-primary-foreground"}>Log in to message admin</Link>}
     {sent&&<p role="status" className="mt-1 text-[11px] text-primary">Message पठाइयो। Reply Messages मा आउँछ।</p>}
     {!compact&&<p className="mt-2 flex items-center gap-1 text-[11px] text-muted-foreground"><LockKeyhole className="h-3 w-3 shrink-0" aria-hidden="true"/>Private chat · Admin मात्र</p>}
     {error&&<p role="alert" className="mt-2 break-words text-xs leading-snug text-destructive">{error}</p>}
@@ -76,15 +76,15 @@ export function RoomListingBody({room,onDetails,compact=false}: {room:AvailableR
   const rent=Number(room.price);
   const listingDate=room.createdAt?new Date(room.createdAt):null;
   const validListingDate=listingDate&&!Number.isNaN(listingDate.getTime())?listingDate:null;
-  return <div ref={container} className={compact?"space-y-2 p-2.5 text-card-foreground":"space-y-4 p-4 text-card-foreground sm:p-5"}>
-    {compact ? <div className="flex items-start justify-between gap-3">
+  return <div ref={container} className={compact?"space-y-1.5 p-2 text-card-foreground":"space-y-4 p-4 text-card-foreground sm:p-5"}>
+    {compact ? <div className="flex items-start justify-between gap-2">
       <div className="min-w-0 flex-1">
-        <h3 className="line-clamp-2 break-words text-[13px] font-bold leading-snug">{onDetails?<button type="button" onClick={onDetails} className="text-left transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">{room.title||"Room for rent"}</button>:room.title||"Room for rent"}</h3>
-        <p className="mt-1.5 flex items-start gap-1 text-[11px] leading-4 text-muted-foreground"><MapPin className="mt-0.5 h-3 w-3 shrink-0 text-primary" aria-hidden="true"/><span className="line-clamp-2 min-w-0 break-words">{room.location||"Location not entered"}</span></p>
+        <h3 className="line-clamp-2 break-words text-xs font-bold leading-snug">{onDetails?<button type="button" onClick={onDetails} className="text-left transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">{room.title||"Room for rent"}</button>:room.title||"Room for rent"}</h3>
+        <p className="mt-0.5 flex items-start gap-1 text-[11px] leading-4 text-muted-foreground"><MapPin className="mt-0.5 h-3 w-3 shrink-0 text-primary" aria-hidden="true"/><span className="line-clamp-2 min-w-0 break-words">{room.location||"Location not entered"}</span></p>
       </div>
-      <div className="shrink-0 rounded-lg border border-primary/10 bg-primary/5 px-2 py-1.5 text-right">
-        <p className="text-sm font-extrabold leading-none tracking-tight text-primary">{Number.isFinite(rent)&&rent>0?"रु "+rent.toLocaleString():"Ask rent"}</p>
-        <p className="mt-1 text-[10px] font-medium text-muted-foreground">per month</p>
+      <div className="shrink-0 rounded-md border border-primary/10 bg-primary/5 px-1.5 py-1 text-right">
+        <p className="text-[13px] font-extrabold leading-none tracking-tight text-primary">{Number.isFinite(rent)&&rent>0?"रु "+rent.toLocaleString():"Ask rent"}</p>
+        <p className="mt-0.5 text-[10px] font-medium text-muted-foreground">per month</p>
       </div>
     </div> : (
 <div>
@@ -96,8 +96,8 @@ export function RoomListingBody({room,onDetails,compact=false}: {room:AvailableR
     {validListingDate&&<p className="flex items-center gap-1 text-[10px] text-muted-foreground"><CalendarDays className="h-3 w-3" aria-hidden="true"/><span>Listed · <time dateTime={validListingDate.toISOString()} title={listingTime.format(validListingDate)+" (Nepal time)"}>{compact?listingDay.format(validListingDate):listingTime.format(validListingDate)+" (Nepal time)"}</time></span></p>}
     <AdminRoomMessage room={room} compact={compact}/>
     <RoomListingActions room={room} onMessage={message} compact={compact}/>
-    <section className={compact?"space-y-1 rounded-lg bg-muted/40 px-2.5 py-2":"space-y-1"}>{!compact&&<h4 className="text-base font-extrabold">Description</h4>}<div className={compact?"max-h-10 overflow-hidden text-[11px] leading-4":"text-sm leading-relaxed"}><DescriptionLabels text={room.details||("Room for rent in "+room.location+". Contact Room Khoj for availability and viewing.")}/></div>{!compact&&<p className="text-[10px] text-muted-foreground">Room code · <span className="font-mono">{room.code}</span></p>}</section>
-    {onDetails?<button type="button" onClick={onDetails} className="flex min-h-9 w-full items-center justify-between rounded-lg border border-primary/15 bg-primary/5 px-3 py-2 text-xs font-bold text-primary transition-colors hover:bg-primary/10"><span>View all room details</span><ChevronRight className="h-4 w-4" aria-hidden="true"/></button>:<><details className="rounded-xl border border-border"><summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-primary">Facilities & all room details</summary><div className="p-2"><PublicRoomDetails room={room}/></div></details><RoomContactUnlock roomId={room.id}/></>}
+    <section className={compact?"rounded-md bg-muted/40 px-2 py-1":"space-y-1"}>{!compact&&<h4 className="text-base font-extrabold">Description</h4>}<div className={compact?"max-h-8 overflow-hidden text-[11px] leading-4":"text-sm leading-relaxed"}><DescriptionLabels text={room.details||("Room for rent in "+room.location+". Contact Room Khoj for availability and viewing.")}/></div>{!compact&&<p className="text-[10px] text-muted-foreground">Room code · <span className="font-mono">{room.code}</span></p>}</section>
+    {onDetails?<button type="button" onClick={onDetails} className="flex min-h-9 w-full items-center justify-between rounded-md border border-primary/15 bg-primary/5 px-2 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/10"><span>View all room details</span><ChevronRight className="h-4 w-4" aria-hidden="true"/></button>:<><details className="rounded-xl border border-border"><summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-primary">Facilities & all room details</summary><div className="p-2"><PublicRoomDetails room={room}/></div></details><RoomContactUnlock roomId={room.id}/></>}
     {!compact&&room.tiktokUrl&&<a href={room.tiktokUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-xs font-semibold text-primary underline underline-offset-4">Watch TikTok video ↗</a>}
   </div>;
 }
