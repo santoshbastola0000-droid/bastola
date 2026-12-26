@@ -1,19 +1,15 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Truck, Calculator, MapPin, Route, Phone, Package, CheckCircle2, Star, Eye, Users, UserRound, Plus } from 'lucide-react';
+import { Truck, Calculator, MapPin, Phone, Package, Star, Eye, UserRound, Plus, ImagePlus } from 'lucide-react';
 import useTokenStore from '@/store';
 import { privateApi } from '@/http/api/privateApi';
 
-type Vehicle={id:string;vehicleType:string;photoUrl?:string|null;providerName?:string|null;ratePerKm:number;baseFare:number;description?:string|null;phoneViewCount?:number;averageRating?:number;reviewCount?:number;loaderTeamSize?:number|null;loaderRatePerHour?:number|null;demo?:boolean};
+type Vehicle={id:string;vehicleType:string;vehicleCategory?:string|null;location?:string|null;registrationNumber?:string|null;capacityKg?:number|null;photoUrl?:string|null;providerName?:string|null;ratePerKm:number;baseFare:number;description?:string|null;phoneViewCount?:number;averageRating?:number;reviewCount?:number;loaderTeamSize?:number|null;loaderRatePerHour?:number|null;demo?:boolean};
 type Quote={vehicleId:string;distanceKm:number;ratePerKm:number;baseFare:number;estimatedFare:number;durationHours?:number|null;loaderTeamSize?:number|null;loaderRatePerHour?:number|null};
 type Review={id:string;reviewerName:string;rating:number;comment:string;createdAt:string};
 
 const isLoader=(v:{vehicleType:string})=>/loader|लोडर/i.test(v.vehicleType);
 const hourly=(v:Vehicle)=>isLoader(v)&&Number(v.loaderRatePerHour||0)>0;
-function priceLabel(v:Vehicle){
- if(isLoader(v))return hourly(v)?'रु. '+Number(v.loaderRatePerHour).toLocaleString()+'/घण्टा (समूह)':Number(v.baseFare)>0?'रु. '+Number(v.baseFare).toLocaleString()+' निश्चित':'सम्पर्क गर्नुहोस्';
- return Number(v.ratePerKm)>0?'रु. '+Number(v.ratePerKm).toLocaleString()+'/KM':'रु. '+Number(v.baseFare).toLocaleString()+' निश्चित';
-}
 const DEMO_VEHICLES:Vehicle[]=[
  {id:'demo-mini-pickup',vehicleType:'मिनी पिकअप',baseFare:500,ratePerKm:60,description:'सानो कोठाको सामानका लागि नमुना गाडी।',demo:true},
  {id:'demo-bolero',vehicleType:'बोलेरो पिकअप',baseFare:750,ratePerKm:80,description:'मध्यम आकारको सामान सार्न नमुना गाडी।',demo:true},
@@ -25,14 +21,17 @@ export default function RoomShiftingPage(){
  const token=useTokenStore(s=>s.token);
  const [phoneBusy,setPhoneBusy]=useState('');
  const [contactError,setContactError]=useState('');
+ const [contactErrorId,setContactErrorId]=useState('');
  const [loadingVehicles,setLoadingVehicles]=useState(true);
  const [vehicles,setVehicles]=useState<Vehicle[]>([]);
  const [vehicleCategory,setVehicleCategory]=useState<'all'|'loader'>('all');
  const [vehicleId,setVehicleId]=useState('');
- const visibleVehicles=[...vehicles,...DEMO_VEHICLES].filter(v=>vehicleCategory==='all'||/loader|लोडर/i.test(v.vehicleType));
+ const actualVehicles=vehicles.filter(v=>vehicleCategory==='all'||isLoader(v));
+ const visibleVehicles=actualVehicles.length||loadingVehicles?actualVehicles:DEMO_VEHICLES.filter(v=>vehicleCategory==='all'||isLoader(v));
  const selectedVehicle=visibleVehicles.find(v=>v.id===vehicleId)||visibleVehicles[0];
  const selectedId=selectedVehicle?.id||'';
  const [showFareForm,setShowFareForm]=useState(false);
+ const [showReviews,setShowReviews]=useState(false);
  const [phoneDetails,setPhoneDetails]=useState<Record<string,string>>({});
  const [revealToken,setRevealToken]=useState<string|null>(null);
  useEffect(()=>{setPhoneDetails({});setRevealToken(null)},[token]);
@@ -52,7 +51,7 @@ export default function RoomShiftingPage(){
  const [showAddVehicle,setShowAddVehicle]=useState(false);
  const [addKind,setAddKind]=useState<'vehicle'|'loader'>('vehicle');
  const [loaderPricing,setLoaderPricing]=useState<'hourly'|'fixed'>('hourly');
- const [vehicleForm,setVehicleForm]=useState({vehicleType:'',providerName:'',phone:'',ratePerKm:'',baseFare:'0',description:'',loaderTeamSize:'1',loaderRatePerHour:''});
+ const [vehicleForm,setVehicleForm]=useState({vehicleType:'',vehicleCategory:'Mini truck',location:'',registrationNumber:'',capacityKg:'',providerName:'',phone:'',ratePerKm:'0',baseFare:'0',description:'',loaderTeamSize:'1',loaderRatePerHour:''});
  const [vehiclePhoto,setVehiclePhoto]=useState<File|null>(null);
  const [photoPreview,setPhotoPreview]=useState('');
  useEffect(()=>{
@@ -80,32 +79,32 @@ export default function RoomShiftingPage(){
   return()=>{active=false};
  },[selectedId,selectedVehicle?.demo]);
 
- function chooseVehicle(id:string){
-  setContactError('');setVehicleId(id);setShowFareForm(false);setQuote(null);setKm('');
-  if(typeof window!=='undefined' && window.matchMedia('(max-width: 767px)').matches){
-    requestAnimationFrame(()=>document.getElementById('shifting-detail')?.scrollIntoView({behavior:'smooth',block:'start'}));
-  }
+ function openPanel(id:string,panel:'fare'|'reviews'){
+  const same=selectedId===id;
+  setVehicleId(id);setShowFareForm(panel==='fare'&&!(same&&showFareForm));setShowReviews(panel==='reviews'&&!(same&&showReviews));
+  if(!same||panel==='fare'){setQuote(null);setKm('');}
  }
  function chooseCategory(category:'all'|'loader'){
-  setContactError('');setVehicleCategory(category);setVehicleId('');setQuote(null);setShowFareForm(false);
+  setContactError('');setContactErrorId('');setVehicleCategory(category);setVehicleId('');setQuote(null);setShowFareForm(false);setShowReviews(false);
  }
 
  async function submitVehicle(e:React.FormEvent){
   e.preventDefault();setBusy(true);setMessage('');
   try{
    const data=new FormData();
-   const listing=addKind==='loader'?{...vehicleForm,vehicleType:'लोडर',ratePerKm:'0',baseFare:loaderPricing==='hourly'?'0':vehicleForm.baseFare,loaderRatePerHour:loaderPricing==='fixed'?'0':vehicleForm.loaderRatePerHour}:{...vehicleForm,loaderTeamSize:'',loaderRatePerHour:''};
+   const listing=addKind==='loader'?{...vehicleForm,vehicleType:'लोडर',vehicleCategory:'',registrationNumber:'',capacityKg:'',ratePerKm:'0',baseFare:loaderPricing==='hourly'?'0':vehicleForm.baseFare,loaderRatePerHour:loaderPricing==='fixed'?'0':vehicleForm.loaderRatePerHour}:{...vehicleForm,loaderTeamSize:'',loaderRatePerHour:''};
    Object.entries(listing).forEach(([key,value])=>data.append(key,value));
    if(vehiclePhoto)data.append('photo',vehiclePhoto);
    await privateApi.post('/room-shifting/vehicles/upload',data);
    setMessage('तपाईंको गाडी विवरण प्राप्त भयो। Admin ले जाँचेर स्वीकृत गरेपछि सूचीमा देखिनेछ।');
-   setVehicleForm({vehicleType:'',providerName:'',phone:'',ratePerKm:'',baseFare:'0',description:'',loaderTeamSize:'1',loaderRatePerHour:''});setVehiclePhoto(null);setShowAddVehicle(false);
+   setVehicleForm({vehicleType:'',vehicleCategory:'Mini truck',location:'',registrationNumber:'',capacityKg:'',providerName:'',phone:'',ratePerKm:'0',baseFare:'0',description:'',loaderTeamSize:'1',loaderRatePerHour:''});setVehiclePhoto(null);setShowAddVehicle(false);
   }catch(error:any){setMessage(error?.response?.data?.message||'गाडी थप्न सकिएन। कृपया लगइन गरेर फेरि प्रयास गर्नुहोस्।')}
   finally{setBusy(false)}
  }
 
 
  async function revealPhone(id:string){
+  setContactErrorId(id);
   if(!token){setContactError('फोन नम्बर हेर्न पहिले लगइन गर्नुहोस्।');return}
   setPhoneBusy(id);setContactError('');
   try{
@@ -165,8 +164,12 @@ export default function RoomShiftingPage(){
   finally{setBusy(false)}
  }
 
- return <main className="mx-auto max-w-7xl p-4 pb-24">
-  <header className="mb-6 flex items-center gap-3"><span className="rounded-2xl bg-red-50 p-3 text-red-700"><Truck className="h-7 w-7"/></span><div><h1 className="text-2xl font-black text-slate-900">Room Shifting</h1><p className="text-sm text-slate-600">गाडी छान्नुहोस्, यात्रा विवरण राख्नुहोस् र अनुमानित भाडा हेर्नुहोस्।</p></div></header>
+ return <main className="mx-auto max-w-4xl p-3 pb-24 sm:p-5"><div className="overflow-hidden rounded-2xl border border-[#dee6e1] bg-[#f4f7f5] shadow-sm">
+  <header className="flex items-center justify-between border-b border-[#dee6e1] bg-white px-4 py-3"><div className="flex items-center gap-2 text-xl font-bold tracking-tight text-[#15231f]"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#116e48] text-white"><Truck className="h-5 w-5"/></span>RoomKhoj.</div><span className="text-xs font-semibold text-[#65736e] sm:text-sm">Room Shifting</span></header>
+  <div className="p-3 sm:p-5">
+  <div className="mb-4 flex items-center justify-between gap-3"><div><h1 className="text-xl font-bold tracking-tight text-[#15231f] sm:text-2xl">{vehicleCategory==='loader'?'Loaders':'Vehicles'}</h1><p className="mt-1 text-xs text-[#65736e]">{loadingVehicles?'Loading…':actualVehicles.length+' available'}</p></div>
+   <button type="button" aria-expanded={showAddVehicle} aria-controls="shifting-listing-form" onClick={()=>{if(!showAddVehicle)setAddKind(vehicleCategory==='loader'?'loader':'vehicle');setShowAddVehicle(v=>!v)}} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#116e48] px-3 py-2 text-sm font-bold text-white"><Plus className="h-4 w-4"/>{showAddVehicle?'Close form':'Add vehicle'}</button>
+  </div>
   <section className="mb-4 rounded-xl border bg-white p-3">
    <button type="button" className="font-bold text-red-700" disabled={loadingHistory||busy} onClick={refreshHistory}>{loadingHistory?'खोज्दै…':history?'बुकिङ अद्यावधिक गर्नुहोस्':'मेरो बुकिङ हेर्नुहोस्'}</button>
    {history&&<button className="float-right" onClick={()=>setHistory(null)}>बन्द गर्नुहोस्</button>}
@@ -177,14 +180,22 @@ export default function RoomShiftingPage(){
    </article>)}
   </section>
   {message&&<p role="status" className="mb-4 rounded-xl bg-slate-100 p-3 text-sm">{message}</p>}
-  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-   <p className="text-sm text-slate-500">गाडी र लोडर खोज्नुहोस्</p>
-   <button type="button" aria-expanded={showAddVehicle} aria-controls="shifting-listing-form" onClick={()=>{if(!showAddVehicle)setAddKind(vehicleCategory==='loader'?'loader':'vehicle');setShowAddVehicle(v=>!v)}} className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-bold text-red-700 shadow-sm hover:bg-red-50"><Plus className="h-4 w-4"/>{showAddVehicle?'फारम बन्द गर्नुहोस्':'आफ्नो गाडी / लोडर थप्नुहोस्'}<span className="text-xs font-normal text-slate-500">(वैकल्पिक)</span></button>
-  </div>
   <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1"><button type="button" onClick={()=>chooseCategory('all')} className={'rounded-lg px-2 py-1.5 text-xs font-bold '+(vehicleCategory==='all'?'bg-white text-red-700 shadow-sm':'text-slate-600')}>सबै गाडी</button><button type="button" onClick={()=>chooseCategory('loader')} className={'rounded-lg px-2 py-1.5 text-xs font-bold '+(vehicleCategory==='loader'?'bg-white text-red-700 shadow-sm':'text-slate-600')}>लोडर सूची</button></div>
-  {showAddVehicle&&<form id="shifting-listing-form" onSubmit={submitVehicle} className="mb-5 grid gap-3 rounded-2xl border border-red-100 bg-white p-4 shadow-sm sm:grid-cols-2"><div className="sm:col-span-2"><h2 className="font-bold text-slate-900">आफ्नो सेवा दर्ता गर्नुहोस्</h2><p className="text-xs text-slate-500">लोडर वा अन्य गाडीको विवरण पठाउनुहोस्। Admin ले जाँचेर स्वीकृत गरेपछि सम्बन्धित सूचीमा देखिनेछ।</p></div>
+  {showAddVehicle&&<form id="shifting-listing-form" onSubmit={submitVehicle} className="mb-5 grid gap-3 rounded-2xl border border-[#dee6e1] bg-white p-4 shadow-sm sm:grid-cols-2"><div className="sm:col-span-2"><h2 className="font-bold text-slate-900">आफ्नो सेवा दर्ता गर्नुहोस्</h2><p className="text-xs text-slate-500">लोडर वा अन्य गाडीको विवरण पठाउनुहोस्। Admin ले जाँचेर स्वीकृत गरेपछि सम्बन्धित सूचीमा देखिनेछ।</p></div>
+   <div className="grid gap-4 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+    <label className="min-w-0 text-sm font-semibold">{addKind==='loader'?'Loader photo':'Vehicle photo'} (optional)
+     <div className="relative mt-1 grid h-40 place-items-center overflow-hidden rounded-lg border border-dashed border-[#dee6e1] bg-[#f4f7f5] text-[#65736e]">{photoPreview?<img src={photoPreview} alt="Selected photo" className="h-full w-full object-contain"/>:<span className="flex flex-col items-center gap-2 text-xs"><ImagePlus className="h-7 w-7"/>Choose a photo</span>}</div>
+     <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setVehiclePhoto(e.target.files?.[0]||null)} className="mt-2 block w-full min-w-0 rounded-lg border p-2 text-xs"/>
+    </label>
+    <div className="grid min-w-0 gap-3 sm:grid-cols-2">
    <label className="text-sm font-semibold">सेवाको प्रकार<select value={addKind} onChange={e=>setAddKind(e.target.value as 'vehicle'|'loader')} className="mt-1 w-full rounded-xl border bg-white p-3 font-normal"><option value="vehicle">गाडी</option><option value="loader">लोडर (कामदार)</option></select></label>
-   {addKind==='vehicle'&&<label className="text-sm font-semibold">गाडीको प्रकार<input required maxLength={120} value={vehicleForm.vehicleType} onChange={e=>setVehicleForm(v=>({...v,vehicleType:e.target.value}))} placeholder="Pickup / Mini Truck" className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>}
+   {addKind==='vehicle'&&<label className="text-sm font-semibold">Vehicle name<input required maxLength={120} value={vehicleForm.vehicleType} onChange={e=>setVehicleForm(v=>({...v,vehicleType:e.target.value}))} placeholder="Pickup / Mini Truck" className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>}
+   {addKind==='vehicle'&&<>
+    <label className="text-sm font-semibold">Vehicle type<select value={vehicleForm.vehicleCategory} onChange={e=>setVehicleForm(v=>({...v,vehicleCategory:e.target.value}))} className="mt-1 w-full rounded-lg border bg-white p-3 font-normal">{['Mini truck','Pickup','Van','Truck','Other'].map(type=><option key={type}>{type}</option>)}</select></label>
+    <label className="text-sm font-semibold">Vehicle number (optional)<input maxLength={60} value={vehicleForm.registrationNumber} onChange={e=>setVehicleForm(v=>({...v,registrationNumber:e.target.value}))} className="mt-1 w-full rounded-lg border p-3 font-normal"/></label>
+    <label className="text-sm font-semibold">Capacity (kg)<input type="number" min="1" max="100000" step="1" value={vehicleForm.capacityKg} onChange={e=>setVehicleForm(v=>({...v,capacityKg:e.target.value}))} className="mt-1 w-full rounded-lg border p-3 font-normal"/></label>
+   </>}
+   <label className="text-sm font-semibold">Location<input maxLength={160} value={vehicleForm.location} onChange={e=>setVehicleForm(v=>({...v,location:e.target.value}))} placeholder="Pokhara" className="mt-1 w-full rounded-lg border p-3 font-normal"/></label>
    <label className="text-sm font-semibold">{addKind==='loader'?'लोडर / समूह प्रमुखको नाम':'गाडीधनी/सेवा प्रदायक'}<input value={vehicleForm.providerName} onChange={e=>setVehicleForm(v=>({...v,providerName:e.target.value}))} placeholder="नाम" className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>
    <label className="text-sm font-semibold">फोन नम्बर<input required value={vehicleForm.phone} onChange={e=>setVehicleForm(v=>({...v,phone:e.target.value}))} placeholder="98XXXXXXXX" className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>
    {addKind==='vehicle'?<>
@@ -195,89 +206,71 @@ export default function RoomShiftingPage(){
    <label className="text-sm font-semibold">सेवा दर<select value={loaderPricing} onChange={e=>setLoaderPricing(e.target.value as 'hourly'|'fixed')} className="mt-1 w-full rounded-xl border bg-white p-3 font-normal"><option value="hourly">समूहको प्रति घण्टा दर</option><option value="fixed">समूहको निश्चित रकम</option></select></label>
    <label className="text-sm font-semibold">{loaderPricing==='hourly'?'प्रति घण्टा जम्मा रकम (रु.)':'जम्मा निश्चित रकम (रु.)'}<input required type="number" min="0.01" step="0.01" value={loaderPricing==='hourly'?vehicleForm.loaderRatePerHour:vehicleForm.baseFare} onChange={e=>setVehicleForm(v=>({...v,[loaderPricing==='hourly'?'loaderRatePerHour':'baseFare']:e.target.value}))} className="mt-1 w-full rounded-xl border p-3 font-normal"/></label>
    </>}
-   <label className="text-sm font-semibold sm:col-span-2">{addKind==='loader'?'लोडर / समूह प्रमुखको फोटो':'गाडीको फोटो'} (वैकल्पिक)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setVehiclePhoto(e.target.files?.[0]||null)} className="mt-1 block w-full rounded-xl border p-3 font-normal"/>{photoPreview&&<img src={photoPreview} alt="छानिएको फोटो" className="mt-3 h-28 w-28 rounded-xl border object-cover"/>}</label>
+      </div></div>
    <label className="text-sm font-semibold sm:col-span-2">आफ्नो भनाइ (वैकल्पिक)<textarea rows={4} maxLength={3000} value={vehicleForm.description} onChange={e=>setVehicleForm(v=>({...v,description:e.target.value}))} className="mt-1 w-full rounded-xl border p-3 font-normal" placeholder={addKind==='loader'?'जस्तै: हामी २ जना छौं, सामान चढाउँछौं र झार्छौं।':'गाडीको क्षमता र आफ्नो भनाइ'}/></label>
-   <div className="flex gap-2 sm:col-span-2"><button disabled={busy} className="flex-1 rounded-xl bg-red-700 p-3 font-bold text-white disabled:opacity-50">{busy?'पठाउँदै…':'गाडी विवरण पठाउनुहोस्'}</button><button type="button" onClick={()=>setShowAddVehicle(false)} className="rounded-xl border px-4 py-3 text-sm">बन्द</button></div>
+   <div className="flex gap-2 sm:col-span-2"><button disabled={busy} className="flex-1 rounded-xl bg-[#116e48] p-3 font-bold text-white disabled:opacity-50">{busy?'पठाउँदै…':'Save vehicle'}</button><button type="button" onClick={()=>setShowAddVehicle(false)} className="rounded-xl border px-4 py-3 text-sm">बन्द</button></div>
   </form>}
-  <div className="grid items-start gap-4 md:grid-cols-[minmax(260px,0.9fr)_minmax(0,1.65fr)] lg:gap-6">
-   <aside className="space-y-3" aria-label="गाडी सूची">
-    <div className="flex items-center justify-between"><h2 className="font-bold text-slate-900">गाडी सूची</h2><span className="text-xs text-slate-500">{visibleVehicles.length} गाडी</span></div>
-    {loadingVehicles&&<p className="text-sm text-slate-500">गाडी लोड हुँदैछ…</p>}
-    {!loadingVehicles&&vehicles.length===0&&<p className="rounded-lg border bg-white p-3 text-sm text-slate-500">वास्तविक गाडी उपलब्ध भए यहाँ देखिन्छन्।</p>}
-    {visibleVehicles.map(v=><article key={v.id}>
-      <button type="button" aria-pressed={selectedId===v.id} onClick={()=>chooseVehicle(v.id)} className={'flex w-full items-start gap-3 rounded-xl border bg-white p-3 text-left shadow-sm transition '+(selectedId===v.id?'border-red-500 ring-1 ring-red-200':'border-slate-200 hover:border-slate-400')}>
-       <div className="flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-slate-400">{v.photoUrl?<img src={v.photoUrl} alt={v.vehicleType} className="h-full w-full object-cover"/>:isLoader(v)?<UserRound className="h-9 w-9"/>:<Truck className="h-9 w-9"/>}</div>
-       <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-bold text-slate-900">{v.vehicleType}</h3>{v.demo&&<span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">डेमो</span>}</div>
-        <p className="truncate text-xs text-slate-500">{v.providerName||(v.demo?'नमुना दर':'RoomKhoj गाडी सेवा')}</p>
-        <p className="mt-1 text-sm font-bold text-red-700">{priceLabel(v)}</p>
-        {isLoader(v)&&v.loaderTeamSize&&<p className="mt-1 text-xs font-medium text-slate-600">{v.loaderTeamSize} जना कामदार</p>}
-        {!v.demo&&<p className="mt-1 text-xs text-slate-500"><Star className="mr-1 inline h-3 w-3 fill-amber-400 text-amber-400"/>{Number(v.averageRating||0).toFixed(1)} · {v.reviewCount||0} समीक्षा</p>}
+  {loadingVehicles&&<p className="text-sm text-[#65736e]">Loading vehicles…</p>}
+    {!loadingVehicles&&actualVehicles.length===0&&<p className="mb-3 text-xs text-[#65736e]">अहिले वास्तविक सेवा सूचीमा छैन। तल नमुना विवरण छन्।</p>}
+    <section className="space-y-3" aria-label="Vehicle listings">
+     {visibleVehicles.map(v=><article key={v.id} className="overflow-hidden rounded-xl border border-[#dee6e1] bg-white text-[#15231f]">
+      <div className="grid grid-cols-[40%_minmax(0,1fr)] sm:grid-cols-[43%_minmax(0,1fr)]">
+       <div className="relative grid min-h-[210px] place-items-center overflow-hidden bg-[#f4f6f5] sm:min-h-[235px]">
+        {v.photoUrl?<img src={v.photoUrl} alt={v.vehicleType} className="absolute inset-0 h-full w-full object-contain" loading="lazy"/>:<div className="flex flex-col items-center gap-2 text-[#8b9890]">{isLoader(v)?<UserRound className="h-10 w-10"/>:<Truck className="h-10 w-10"/>}<span className="text-xs">No photo</span></div>}
+        <span className={'absolute left-2 top-2 flex items-center gap-1.5 rounded-md bg-white px-2 py-1 text-[10px] font-semibold shadow-sm sm:text-xs '+(v.demo?'text-amber-700':'text-[#126a45]')}><span className={'h-2 w-2 rounded-full '+(v.demo?'bg-amber-500':'bg-[#21975f]')}/>{v.demo?'Demo':'Available'}</span>
        </div>
-       <span className="self-center text-slate-400" aria-hidden="true">›</span>
-      </button>
-    </article>)}
-   </aside>
-   <section id="shifting-detail" className="min-w-0 scroll-mt-24" aria-label="छानिएको गाडीको विवरण">
-    <h2 className="mb-3 font-bold text-slate-900">{selectedVehicle&&isLoader(selectedVehicle)?'लोडरको विवरण':'गाडीको विवरण'}</h2>
-    {selectedVehicle&&[selectedVehicle].map(v=><article key={v.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-     <div>
-      <div className="grid grid-cols-[116px_minmax(0,1fr)] gap-4 p-3 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-5 sm:p-5">
-       <div className="relative h-32 overflow-hidden rounded-xl bg-slate-100 sm:h-40">
-        {v.photoUrl?<img src={v.photoUrl} alt={isLoader(v)?'लोडर सेवाप्रदायकको फोटो':v.vehicleType+' गाडी'} className="h-full w-full object-cover"/>:<div className="flex h-full w-full items-center justify-center text-slate-400">{isLoader(v)?<UserRound className="h-14 w-14"/>:<Truck className="h-10 w-10"/>}</div>}
-       </div>
-       <div className="min-w-0 py-1">
-        <div className="mb-2 flex flex-wrap items-center gap-2"><h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">{v.vehicleType}</h2>{v.demo&&<span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">डेमो</span>}</div>
-        <p className="mb-3 text-sm text-slate-600">{v.providerName||(v.demo?'नमुना सेवा':isLoader(v)?'लोडर सेवा':'RoomKhoj गाडी सेवा')}</p>
-        <div className="space-y-2 text-sm">
-         {isLoader(v)?<>
-          <p className="flex items-center gap-2 text-slate-700"><Users className="h-4 w-4 text-slate-400"/> <b>{v.loaderTeamSize? v.loaderTeamSize+' जना कामदार':'कामदार संख्या पुष्टि गर्नुहोस्'}</b></p>
-          <p className="text-lg font-bold text-red-700">{priceLabel(v)}</p>
-          <p className="text-xs text-slate-500">समूहको जम्मा रकम</p>
-         </>:<>
-          <p className="flex items-center gap-2 text-slate-700"><Route className="h-4 w-4 text-slate-400"/> प्रति KM <b>रु. {Number(v.ratePerKm).toLocaleString()}</b></p>
-          <p className="flex items-center gap-2 text-slate-700"><CheckCircle2 className="h-4 w-4 text-slate-400"/> आधार शुल्क <b>रु. {Number(v.baseFare).toLocaleString()}</b></p>
-         </>}
+       <div className="min-w-0 p-3 sm:p-4">
+        <p className="text-[10px] font-bold uppercase tracking-wide text-[#126a45] sm:text-xs">{isLoader(v)?'Loader':v.vehicleCategory||'Vehicle'}</p>
+        <h2 className="mt-1 break-words text-base font-bold tracking-tight sm:text-xl">{v.vehicleType}</h2>
+        {v.location&&<p className="mt-1 flex items-center gap-1 break-words text-xs text-[#65736e]"><MapPin className="h-3.5 w-3.5 shrink-0"/>{v.location}</p>}
+        <div className="my-3 grid grid-cols-2 gap-2 text-xs">
+         {isLoader(v)?<div><span className="block text-[10px] text-[#65736e]">Team size</span><strong>{v.loaderTeamSize?v.loaderTeamSize+' people':'On request'}</strong></div>:<>
+          <div><span className="block text-[10px] text-[#65736e]">Capacity</span><strong>{v.capacityKg?v.capacityKg+' kg':'On request'}</strong></div>
+          <div><span className="block text-[10px] text-[#65736e]">Vehicle no.</span><strong className="break-words">{v.registrationNumber||'On request'}</strong></div></>}
+         <div><span className="block text-[10px] text-[#65736e]">{isLoader(v)?'Provider':'Driver / provider'}</span><strong className="break-words">{v.providerName||'On request'}</strong></div>
+         {!isLoader(v)&&Number(v.ratePerKm)>0&&<div><span className="block text-[10px] text-[#65736e]">Rate / KM</span><strong>Rs. {Number(v.ratePerKm).toLocaleString('en-IN')}</strong></div>}
         </div>
+        {v.description&&<p className="mb-3 whitespace-pre-wrap break-words text-xs leading-relaxed text-[#65736e]">{v.description}</p>}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#dee6e1] pt-3">
+         <div className="min-w-0"><p className="text-[10px] text-[#65736e]">{hourly(v)?'Per hour / team':Number(v.baseFare)>0?'Starting from':'Rate / KM'}</p><p className="break-words text-base font-bold tracking-tight text-[#126a45] sm:text-lg">Rs. {Number(hourly(v)?v.loaderRatePerHour:(Number(v.baseFare)>0?v.baseFare:v.ratePerKm)).toLocaleString('en-IN')}</p></div>
+         {!v.demo&&(token&&revealToken===token&&phoneDetails[v.id]?<a href={'tel:'+phoneDetails[v.id]} className="inline-flex min-h-10 max-w-full items-center gap-1 rounded-lg bg-[#e7f5ec] px-2 py-2 text-xs font-semibold text-[#126a45]"><Phone className="h-3.5 w-3.5 shrink-0"/><span className="break-all">{phoneDetails[v.id]}</span></a>:<button type="button" disabled={!!phoneBusy} onClick={()=>revealPhone(v.id)} className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-[#e7f5ec] px-2 py-2 text-xs font-semibold text-[#126a45] disabled:opacity-50"><Phone className="h-3.5 w-3.5"/>{phoneBusy===v.id?'Opening…':'Show number'}</button>)}
+        </div>
+        {contactError&&contactErrorId===v.id&&<p role="alert" className="mt-2 text-xs text-red-700">{contactError}</p>}
        </div>
       </div>
-      <div className="mx-4 mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:mx-5">
-       <h3 className="mb-2 font-bold text-slate-900">{v.demo?'सेवाको नमुना विवरण':'सेवा प्रदायकको भनाइ'}</h3>
-       <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{v.description||'सेवा प्रदायकले विवरण थप्नुभएको छैन।'}</p>
+      <div className="flex flex-wrap items-center gap-2 border-t border-[#dee6e1] px-3 py-3 sm:px-4">
+       <button type="button" aria-expanded={selectedId===v.id&&showFareForm} onClick={()=>openPanel(v.id,'fare')} className="min-h-10 rounded-lg bg-[#116e48] px-3 text-xs font-semibold text-white">{selectedId===v.id&&showFareForm?'Close':v.demo?'Estimate fare':'Fare & booking'}</button>
+       {!v.demo&&<button type="button" aria-expanded={selectedId===v.id&&showReviews} onClick={()=>openPanel(v.id,'reviews')} className="min-h-10 rounded-lg border border-[#dee6e1] px-3 text-xs font-semibold"><Star className="mr-1 inline h-3.5 w-3.5 text-amber-500"/>{Number(v.averageRating||0).toFixed(1)} ({v.reviewCount||0})</button>}
+       {!v.demo&&<span className="ml-auto text-xs text-[#65736e]"><Eye className="mr-1 inline h-3.5 w-3.5"/>{v.phoneViewCount||0} views</span>}
       </div>
-     </div>
-     {v.demo?<div className="border-t bg-slate-50 p-4 sm:p-5">
+      {v.demo&&selectedId===v.id&&showFareForm&&<div className="border-t bg-slate-50 p-4 sm:p-5">
       <h3 className="font-bold">अनुमानित भाडा</h3>
       {isLoader(v)?(hourly(v)&&<label className="my-3 flex items-center gap-3 text-sm">कामको समय (घण्टा)<input className="w-28 rounded-lg border p-2" type="number" min="0.01" max="168" step="0.01" value={demoHours} onChange={e=>setDemoHours(e.target.value)}/></label>):<label className="my-3 flex items-center gap-3 text-sm">दूरी (KM)<input className="w-28 rounded-lg border p-2" type="number" min="0.01" max="2000" step="0.01" value={demoKm} onChange={e=>setDemoKm(e.target.value)}/></label>}
       <p className="text-2xl font-bold text-red-700">{isLoader(v)?(hourly(v)?(Number(demoHours)>0&&Number(demoHours)<=168?'रु. '+(Number(v.loaderRatePerHour)*Number(demoHours)).toLocaleString('en-US',{maximumFractionDigits:2}):'सही समय राख्नुहोस्'):'रु. '+Number(v.baseFare).toLocaleString()):(Number(demoKm)>0&&Number(demoKm)<=2000?'रु. '+(Number(v.baseFare)+Number(v.ratePerKm)*Number(demoKm)).toLocaleString('en-US',{maximumFractionDigits:2}):'सही दूरी राख्नुहोस्')}</p>
       <p className="mt-2 text-sm text-slate-500">यो डेमो हो। फोन र वास्तविक बुकिङ उपलब्ध छैन।</p>
-     </div>:<div className="flex flex-wrap gap-2 border-t border-slate-100 p-4">
-      <button type="button" onClick={()=>{setShowFareForm(open=>!open);setQuote(null)}} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-red-700 px-3 py-2 text-sm font-bold text-white">{showFareForm?'फारम बन्द गर्नुहोस्':'भाडा र बुकिङ'}</button>
-      {token&&revealToken===token&&phoneDetails[v.id]?<a href={'tel:'+phoneDetails[v.id]} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-slate-900 px-3 py-2 text-sm font-bold text-white"><Phone className="mr-2 h-4 w-4"/>{phoneDetails[v.id]}</a>:<button type="button" disabled={!!phoneBusy} onClick={()=>revealPhone(v.id)} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-800 disabled:opacity-50"><Phone className="mr-2 h-4 w-4"/>{phoneBusy===v.id?'खोल्दै…':'फोन नम्बर हेर्नुहोस्'}</button>}
-      {contactError&&<p role="alert" className="basis-full text-sm text-red-700">{contactError}</p>}{!token&&!contactError&&<p className="basis-full text-xs text-slate-500">फोन हेर्न लगइन आवश्यक छ।</p>}
-      <p className="basis-full text-xs text-slate-500">फोन नम्बर हेरेको रेकर्ड Admin मा सुरक्षित हुन्छ।</p>
      </div>}
-     {!v.demo&&showFareForm&&<div className="border-t border-slate-200 bg-slate-50/70 p-4 sm:p-5">
-      <h3 className="mb-1 flex items-center gap-2 font-bold text-slate-900"><MapPin className="h-4 w-4 text-red-600"/> तपाईंको यात्रा विवरण</h3>
+     {!v.demo&&selectedId===v.id&&showFareForm&&<div className="border-t border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+      <h3 className="mb-1 flex items-center gap-2 font-bold text-slate-900"><MapPin className="h-4 w-4 text-[#126a45]"/> तपाईंको यात्रा विवरण</h3>
       <p className="mb-4 text-xs text-slate-500">तलका विवरण भरेपछि यही गाडीको अनुमानित भाडा देखिनेछ।</p>
       <div className="grid gap-3 sm:grid-cols-2">
        <label className="block text-sm font-semibold text-slate-700">कहाँबाट उठाउने?
-        <input required maxLength={255} value={pickup} onChange={e=>setPickup(e.target.value)} placeholder="जस्तै: पोखरा, बगर" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 font-normal outline-none focus:border-red-400"/>
+        <input required maxLength={255} value={pickup} onChange={e=>setPickup(e.target.value)} placeholder="जस्तै: पोखरा, बगर" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 font-normal outline-none focus:border-[#126a45]"/>
        </label>
        <label className="block text-sm font-semibold text-slate-700">कहाँ पुर्‍याउने?
-        <input required maxLength={255} value={drop} onChange={e=>setDrop(e.target.value)} placeholder="जस्तै: पोखरा, लेकसाइड" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 font-normal outline-none focus:border-red-400"/>
+        <input required maxLength={255} value={drop} onChange={e=>setDrop(e.target.value)} placeholder="जस्तै: पोखरा, लेकसाइड" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 font-normal outline-none focus:border-[#126a45]"/>
        </label>
        {(!isLoader(v)||hourly(v))&&<label className="block text-sm font-semibold text-slate-700">{isLoader(v)?'कामको समय (घण्टा)':'दूरी (KM)'}
         <input required type="number" min="0.01" max={isLoader(v)?168:2000} step="0.01" value={km} onChange={e=>{setKm(e.target.value);setQuote(null)}} placeholder={isLoader(v)?'उदाहरण: 2':'उदाहरण: 8.5'} className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 font-normal"/>
        </label>}
        <label className="block text-sm font-semibold text-slate-700">तपाईंको फोन नम्बर
-        <span className="relative mt-1.5 block"><Phone className="absolute left-3 top-3.5 h-4 w-4 text-slate-400"/><input required maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)} placeholder="98XXXXXXXX" className="w-full rounded-xl border border-slate-300 bg-white p-3 pl-10 font-normal outline-none focus:border-red-400"/></span>
+        <span className="relative mt-1.5 block"><Phone className="absolute left-3 top-3.5 h-4 w-4 text-slate-400"/><input required maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)} placeholder="98XXXXXXXX" className="w-full rounded-xl border border-slate-300 bg-white p-3 pl-10 font-normal outline-none focus:border-[#126a45]"/></span>
        </label>
        <label className="block text-sm font-semibold text-slate-700 sm:col-span-2">सामान तथा थप जानकारी (वैकल्पिक)
-        <span className="relative mt-1.5 block"><Package className="absolute left-3 top-3.5 h-4 w-4 text-slate-400"/><textarea maxLength={2000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="जस्तै: १ वटा बेड, २ वटा दराज, तेस्रो तला आदि" className="min-h-20 w-full rounded-xl border border-slate-300 bg-white p-3 pl-10 font-normal outline-none focus:border-red-400"/></span>
+        <span className="relative mt-1.5 block"><Package className="absolute left-3 top-3.5 h-4 w-4 text-slate-400"/><textarea maxLength={2000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="जस्तै: १ वटा बेड, २ वटा दराज, तेस्रो तला आदि" className="min-h-20 w-full rounded-xl border border-slate-300 bg-white p-3 pl-10 font-normal outline-none focus:border-[#126a45]"/></span>
        </label>
       </div>
       <button type="button" disabled={busy||((!isLoader(v)||hourly(v))&&(!km||Number(km)<=0))} onClick={calculate} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 p-3 font-bold text-white disabled:opacity-50"><Calculator className="h-4 w-4"/>{busy?'कृपया पर्खनुहोस्…':'अनुमानित भाडा हिसाब गर्नुहोस्'}</button>
-      {quote&&quote.vehicleId===v.id&&(isLoader(v)?(!hourly(v)||Number(quote.durationHours)===Number(km)):Number(quote.distanceKm)===Number(km))&&<div className="mt-4 rounded-xl border border-red-100 bg-white p-4">
+      {quote&&quote.vehicleId===v.id&&(isLoader(v)?(!hourly(v)||Number(quote.durationHours)===Number(km)):Number(quote.distanceKm)===Number(km))&&<div className="mt-4 rounded-xl border border-[#dee6e1] bg-white p-4">
        <h4 className="mb-3 font-bold text-slate-900">तपाईंले छानेको विवरण</h4>
        <div className="grid gap-2 text-sm sm:grid-cols-2">
         <p className="text-slate-600">गाडी <b className="block text-slate-900">{v.vehicleType}</b></p>
@@ -285,11 +278,11 @@ export default function RoomShiftingPage(){
         <p className="text-slate-600">{isLoader(v)?'कामदार / समय':'दूरी'} <b className="block text-slate-900">{isLoader(v)?(v.loaderTeamSize?v.loaderTeamSize+' जना':'समूह')+(hourly(v)?' · '+quote.durationHours+' घण्टा':' · निश्चित') : quote.distanceKm+' KM'}</b></p>
         <p className="text-slate-600">सामान/थप जानकारी <b className="block whitespace-pre-wrap text-slate-900">{notes.trim()||'उल्लेख गरिएको छैन'}</b></p>
        </div>
-       <div className="mt-4 rounded-xl bg-red-50 p-4"><p className="text-sm text-slate-600">{isLoader(v)?(hourly(v)?quote.durationHours+' घण्टा × रु. '+quote.loaderRatePerHour:'समूहको निश्चित भाडा'):quote.distanceKm+' KM × रु. '+quote.ratePerKm+' + आधार शुल्क रु. '+quote.baseFare}</p><p className="my-1 text-2xl font-black text-red-700">अनुमानित भाडा: रु. {Number(quote.estimatedFare).toLocaleString()}</p><p className="mb-3 text-xs text-slate-500">यो अनुमानित भाडा हो। अन्तिम रकम चालक/प्रशासनले पुष्टि गर्नेछ।</p>{!validPhone&&<p className="mb-2 text-sm text-red-700">बुकिङका लागि ७ देखि १५ अंकको फोन नम्बर राख्नुहोस्।</p>}<button type="button" disabled={busy||!pickup.trim()||!drop.trim()||!validPhone} onClick={book} className="w-full rounded-xl bg-red-700 p-3 font-bold text-white disabled:opacity-50">बुकिङ अनुरोध पठाउनुहोस्</button></div>
+       <div className="mt-4 rounded-xl bg-[#e7f5ec] p-4"><p className="text-sm text-slate-600">{isLoader(v)?(hourly(v)?quote.durationHours+' घण्टा × रु. '+quote.loaderRatePerHour:'समूहको निश्चित भाडा'):quote.distanceKm+' KM × रु. '+quote.ratePerKm+' + आधार शुल्क रु. '+quote.baseFare}</p><p className="my-1 text-2xl font-black text-red-700">अनुमानित भाडा: रु. {Number(quote.estimatedFare).toLocaleString()}</p><p className="mb-3 text-xs text-slate-500">यो अनुमानित भाडा हो। अन्तिम रकम चालक/प्रशासनले पुष्टि गर्नेछ।</p>{!validPhone&&<p className="mb-2 text-sm text-red-700">बुकिङका लागि ७ देखि १५ अंकको फोन नम्बर राख्नुहोस्।</p>}<button type="button" disabled={busy||!pickup.trim()||!drop.trim()||!validPhone} onClick={book} className="w-full rounded-xl bg-[#116e48] p-3 font-bold text-white disabled:opacity-50">बुकिङ अनुरोध पठाउनुहोस्</button></div>
       </div>}
      </div>}
 
-     {!v.demo&&<div className="border-t border-slate-100 px-4 py-4 sm:px-5">
+     {!v.demo&&selectedId===v.id&&showReviews&&<div className="border-t border-slate-100 px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
        <div className="flex items-center gap-2 text-sm text-slate-600"><Eye className="h-4 w-4"/>{v.phoneViewCount||0} पटक फोन नम्बर हेरियो <span className="ml-2"><Star className="mr-1 inline h-4 w-4 fill-amber-400 text-amber-400"/>{Number(v.averageRating||0).toFixed(1)} ({v.reviewCount||0} समीक्षा)</span></div>
        
@@ -306,6 +299,6 @@ export default function RoomShiftingPage(){
      </div>}
     </article>)}
    </section>
-  </div>
+  </div></div>
  </main>
 }
