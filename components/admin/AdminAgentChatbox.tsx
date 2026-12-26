@@ -21,8 +21,8 @@ export function AdminAgentChatbox() {
 
   return <>
     <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}
-      className="fixed bottom-6 right-4 z-50 flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary md:right-6">
-      <Headset aria-hidden="true" className="h-5 w-5"/>Agent
+      className="inline-flex shrink-0 items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+      <Headset aria-hidden="true" className="h-5 w-5"/>Agents
     </button>
     <dialog ref={dialog} aria-labelledby="admin-agent-title" onClose={() => setOpen(false)}
       className="fixed inset-0 m-auto h-[100dvh] max-h-[100dvh] w-full max-w-none overflow-hidden border-0 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-black/40 sm:h-[86dvh] sm:max-h-[86dvh] sm:w-[calc(100%_-_2rem)] sm:max-w-6xl sm:rounded-2xl sm:border">
