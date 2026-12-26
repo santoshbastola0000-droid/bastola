@@ -4,6 +4,7 @@ import { Video, Armchair, LayoutDashboard, Building2, Truck, Users, LogOut, Chev
 export interface NavItem { title: string; href: string; icon: ElementType; badge?: number; roles?: string[]; }
 
 export const navItems: NavItem[] = [
+  { title: "WhatsApp Inbox", href: "/admin/dashboard/whatsapp-inbox", icon: MessageSquare },
   { title: "Office / Reception", href: "/admin/dashboard/office", icon: Armchair },
   { title: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
   { title: "Traffic Tracker", href: "/admin/dashboard/traffic", icon: BarChart },
@@ -48,7 +49,7 @@ export const navItems: NavItem[] = [
 
 export type NavGroup = "Office" | "Rooms" | "Users" | "AI" | "Finance" | "Settings" | "Others";
 const groupPaths: Record<NavGroup, string[]> = {
-  Office: ["office", "room-chatbox", "vacancies", "candidates", "candidate-contacts", "records", "cctv", "staff-tracking", "#inter-call"],
+  Office: ["whatsapp-inbox", "office", "room-chatbox", "vacancies", "candidates", "candidate-contacts", "records", "cctv", "staff-tracking", "#inter-call"],
   Rooms: ["rooms", "room-reports", "room-shifting"],
   Users: ["users", "user-band", "messages", "notifications", "referrals"],
   AI: ["bot-users", "bot-engagement", "ai-call", "ai-owner-calling", "ai-live-chatbox", "chatbot", "ai-profiles", "ai-learning", "ai-developer", "ai-flow-monitor"],
