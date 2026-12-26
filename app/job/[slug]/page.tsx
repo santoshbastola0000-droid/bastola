@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/common/BackButton";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -127,6 +128,7 @@ export default async function JobDetailPage({
       <NavBar />
 
       <main className="min-h-screen bg-slate-50 px-4 pb-20 pt-28">
+        <div className="mx-auto mb-3 max-w-5xl"><BackButton fallback="/jobs"/></div>
         <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1fr_360px]">
           <article className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50">

@@ -1,4 +1,5 @@
 "use client";
+import { BackButton } from "@/components/common/BackButton";
 
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -1322,6 +1323,7 @@ export default function PropertyDetailsPage() {
     <>
       <NavBar />
       <div className="min-h-screen bg-[#f7f8fa] pt-16">
+        <div className="mx-auto max-w-5xl px-4 pt-3 sm:px-2"><BackButton fallback="/rooms" label="Back"/></div>
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -1332,16 +1334,7 @@ export default function PropertyDetailsPage() {
 
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-32">
           {/* Top row */}
-          <div className="flex items-center justify-between mb-5">
-            <Link
-              href="/rooms"
-              className="flex items-center gap-2 text-slate-500 hover:text-red-500 text-sm font-medium transition-colors group cursor-pointer"
-            >
-              <div className="w-9 h-9 rounded-full bg-white shadow-sm border border-slate-200 flex items-center justify-center group-hover:bg-red-50 group-hover:border-red-200 transition-colors">
-                <ArrowLeft className="w-4 h-4" aria-hidden />
-              </div>
-              <span className="hidden sm:inline">Back to listings</span>
-            </Link>
+          <div className="flex items-center justify-end mb-5">
             <div className="flex items-center gap-2">
               <StatusBadge status={room.approvalStatus} />
               <button

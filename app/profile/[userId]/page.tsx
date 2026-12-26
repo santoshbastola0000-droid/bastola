@@ -1,6 +1,7 @@
 "use client";
 
 import { type ComponentType, useEffect, useState } from "react";
+import { BackButton } from "@/components/common/BackButton";
 
 export default function PublicProfilePage() {
   const [ProfileClient, setProfileClient] =
@@ -29,7 +30,7 @@ export default function PublicProfilePage() {
   if (loadFailed) {
     return (
       <main className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-6 text-center">
-        <h1 className="text-xl font-bold">Profile load हुन सकेन</h1>
+        <BackButton className="mb-4"/><h1 className="text-xl font-bold">Profile load हुन सकेन</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Profile component load गर्दा समस्या आयो। Page refresh गरेर फेरि प्रयास गर्नुहोस्।
         </p>
@@ -39,8 +40,8 @@ export default function PublicProfilePage() {
 
   if (!ProfileClient) {
     return (
-      <div className="flex min-h-[500px] items-center justify-center">
-        <p className="text-sm text-muted-foreground">Loading profile...</p>
+      <div className="mx-auto min-h-[500px] max-w-5xl p-4">
+        <BackButton/><p className="mt-12 text-center text-sm text-muted-foreground">Loading profile...</p>
       </div>
     );
   }

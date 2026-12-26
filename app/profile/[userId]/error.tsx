@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { BackButton } from "@/components/common/BackButton";
 
 export default function ProfileError({
   error,
@@ -15,7 +16,7 @@ export default function ProfileError({
 
   return (
     <main className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-6 text-center">
-      <h1 className="text-xl font-bold">Profile load हुन सकेन</h1>
+      <BackButton className="mb-4"/><h1 className="text-xl font-bold">Profile load हुन सकेन</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         Profile खोल्दा temporary error आयो। फेरि प्रयास गर्नुहोस्।
       </p>

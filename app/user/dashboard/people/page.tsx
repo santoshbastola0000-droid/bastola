@@ -6,8 +6,8 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
+import { BackButton } from "@/components/common/BackButton";
 import {
-  ArrowLeft,
   Info,
   Loader2,
   MoreHorizontal,
@@ -351,14 +351,7 @@ export default function PeoplePage() {
     <main className="min-h-screen bg-white pb-24 text-foreground">
       <header className="sticky top-0 z-30 border-b border-border/50 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[760px] items-center px-4">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            aria-label="Back"
-            className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-muted"
-          >
-            <ArrowLeft className="h-6 w-6" />
-          </button>
+          <BackButton fallback="/user/dashboard/profile" />
 
           <h1 className="pointer-events-none absolute left-1/2 -translate-x-1/2 text-xl font-black tracking-tight">
             New friends

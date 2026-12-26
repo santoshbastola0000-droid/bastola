@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Hotel, MapPin, BedDouble, Users, CalendarDays, Search, Phone, ArrowRight, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { NavBar } from "@/components/common/navbar";
+import { BackButton } from "@/components/common/BackButton";
 import { useUserStore } from "@/stores/user-store";
 import { hotelService, hotelError, hotelDate, money, type HotelListing, type HotelBooking, type HotelQuery } from "@/http/services/hotel.service";
 
@@ -44,6 +45,7 @@ export function HotelsScreen(){
   async function cancel(id:string){if(busy||!window.confirm("Cancel this booking?"))return;setBusy(true);setBookingError("");try{await hotelService.cancel(id);setRefresh(v=>v+1);setRetry(v=>v+1);}catch(e){setBookingError(hotelError(e));}finally{setBusy(false);}}
   return <><NavBar solid/><main className="min-h-screen bg-slate-50 px-3 pb-28 pt-20 text-slate-950 sm:px-6">
     <div className="mx-auto max-w-6xl">
+      <div className="mb-3"><BackButton fallback="/rooms"/></div>
       <header className="overflow-hidden rounded-2xl border border-red-100 bg-white px-4 py-6 shadow-sm sm:px-7 sm:py-8">
         <div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-red-600 text-white"><Hotel className="h-6 w-6"/></span><div><h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Find your hotel</h1><p className="mt-1 text-sm text-slate-600">होटल खोज्नुहोस्, आफ्नो बसाइ बुक गर्नुहोस्।</p></div></div>
         <form onSubmit={search} className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_.7fr_auto] lg:items-end">

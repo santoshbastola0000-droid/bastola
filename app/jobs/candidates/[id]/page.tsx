@@ -1,11 +1,11 @@
 "use client";
+import { BackButton } from "@/components/common/BackButton";
 
 import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
-  ArrowLeft,
   BadgeCheck,
   BriefcaseBusiness,
   CheckCircle2,
@@ -121,7 +121,7 @@ export default function CandidateDetailPage() {
 
   if (error || !candidate) {
     return (
-      <><NavBar /><main className="min-h-screen bg-slate-50 px-4 pt-28"><div className="mx-auto max-w-xl rounded-2xl border bg-white p-6 text-center">Candidate profile उपलब्ध छैन।</div></main></>
+      <><NavBar /><main className="min-h-screen bg-slate-50 px-4 pt-28"><div className="mx-auto mb-4 max-w-xl"><BackButton fallback="/jobs/candidates"/></div><div className="mx-auto max-w-xl rounded-2xl border bg-white p-6 text-center">Candidate profile उपलब्ध छैन।</div></main></>
     );
   }
 
@@ -133,9 +133,7 @@ export default function CandidateDetailPage() {
       <NavBar />
       <main className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50 px-4 pb-20 pt-24">
         <div className="mx-auto max-w-4xl">
-          <Link href="/jobs/candidates" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-red-600">
-            <ArrowLeft className="h-4 w-4" /> Back to candidates
-          </Link>
+          <BackButton fallback="/jobs/candidates" label="Back"/>
 
           <section className="mt-4 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_18px_55px_rgba(15,23,42,0.08)]">
             <div className="h-2 bg-gradient-to-r from-red-600 via-rose-500 to-orange-400" />

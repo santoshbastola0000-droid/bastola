@@ -14,6 +14,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/common/BackButton";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -211,6 +212,7 @@ export function UserHeader({ onMenuClick }: UserHeaderProps) {
               <Menu className="w-5 h-5" />
             </button>
 
+            {pathname!=="/user/dashboard"&&pathname!=="/user/dashboard/people"&&<BackButton fallback="/user/dashboard" className="min-h-9 px-2 sm:min-h-10 [&>span]:hidden sm:[&>span]:inline"/>}
             <div className="min-w-0">
               <h1 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100 truncate">
                 {pageTitle}
