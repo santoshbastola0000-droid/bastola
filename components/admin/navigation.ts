@@ -6,7 +6,7 @@ export interface NavItem { title: string; href: string; icon: ElementType; badge
 export const navItems: NavItem[] = [
   { title: "Office / Reception", href: "/admin/dashboard/office", icon: Armchair },
   { title: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
-  { title: "Traffic Tracker", href: "/admin/dashboard/traffic", icon: BarChart },
+  { title: "Traffic & Visitors", href: "/admin/dashboard/traffic", icon: BarChart },
   { title: "Security Scanner", href: "/admin/dashboard/security-scanner", icon: ScanSearch },
   { title: "Room Reports", href: "/admin/dashboard/room-reports", icon: ShieldCheck },
   { title: "Rooms", href: "/admin/dashboard/rooms", icon: Building2 },
