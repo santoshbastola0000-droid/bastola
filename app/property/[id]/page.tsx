@@ -1,4 +1,5 @@
 "use client";
+import { BookingRequest } from "@/components/office/BookingRequest";
 import { BackButton } from "@/components/common/BackButton";
 
 import { useState, useEffect, useCallback } from "react";
@@ -1407,6 +1408,7 @@ export default function PropertyDetailsPage() {
             transition={{ delay: 0.1 }}
             className="mb-4"
           >
+            <div className="mb-3"><BookingRequest key={room.id} roomId={room.id} kind="property"/></div>
             <RoomMessageSellerCard roomId={room.id} roomTitle={room.title} />
           </motion.div>
 

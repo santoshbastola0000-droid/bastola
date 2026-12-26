@@ -8,6 +8,21 @@ import type { ChatMessage, MessageConversation } from "@/http/services/message.s
 import { SoundToggle } from "@/components/SiteSoundEffects";
 import { playUiSound, playIncomingMessageSound, unlockSounds } from "@/lib/ui-sounds";
 
+function BookingMessage({content}:{content:string}) {
+  const lines=content.split("\n");
+  const link=lines.find(line=>/^\/(?:property\/|rooms\?room=)[a-f0-9-]{36}$/i.test(line));
+  const phone=lines[2]?.split(" – ")[1]?.replace(/[ ()-]/g,"");
+  return <section className="space-y-2 py-1">
+    <div className="font-bold text-slate-900">बुकिङ अनुरोध</div>
+    <span className="inline-block rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900">{lines[0].split(" · ")[1]} · पुष्टि हुन बाँकी</span>
+    <p>{lines.slice(1).filter(line=>line!==link).join("\n")}</p>
+    <div className="flex flex-wrap gap-2 font-semibold text-blue-700">
+      {link&&<a className="rounded-lg border p-2" href={link}>कोठा हेर्नुहोस्</a>}
+      {phone&&/^(?:\+?977)?9[678]\d{8}$/.test(phone)&&<a className="rounded-lg border p-2" href={"tel:"+phone}>फोन गर्नुहोस्</a>}
+    </div>
+  </section>;
+}
+
 function mergeMessages(current:ChatMessage[], incoming:ChatMessage[]) {
   const merged=new Map(current.map(message=>[message.id,message]));
   incoming.forEach(message=>merged.set(message.id,message));
@@ -117,7 +132,7 @@ function UserChatBox({conversation,officialAdminId,onClose,messengerMode=false,d
           {showDay&&<div className="mb-3 flex justify-center"><span className="rounded-full bg-white px-3 py-1 text-[11px] text-slate-500 shadow-sm">{day===new Date().toDateString()?"Today":new Date(message.createdAt).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}</span></div>}
           <div className={"flex "+(mine?"justify-end":"justify-start")}>
             <div className={messengerMode?("max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm leading-5 shadow-sm sm:max-w-[76%] "+(mine?"rounded-br-sm bg-primary/10 text-slate-900":"rounded-bl-sm bg-white text-slate-900")):("max-w-[90%] whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-xs "+(mine?"bg-primary text-primary-foreground":"border bg-white text-slate-900"))}>
-              {!mine&&message.content?<AdminRoomInquiry content={message.content} cache={roomCache.current}/>:message.content||"["+message.type+"]"}
+              {!mine&&message.content?/^नयाँ बुकिङ अनुरोध · (AI Call|Website) · Pending\n/.test(message.content)?<BookingMessage content={message.content}/>:<AdminRoomInquiry content={message.content} cache={roomCache.current}/>:message.content||"["+message.type+"]"}
               {messengerMode&&<div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-slate-500"><span>{messageTime(message.createdAt)}</span>{mine&&(message.seenAt?<CheckCheck className="h-3.5 w-3.5 text-primary" aria-label="Read"/>:message.deliveredAt?<CheckCheck className="h-3.5 w-3.5" aria-label="Delivered"/>:<Check className="h-3.5 w-3.5" aria-label="Sent"/>)}</div>}
             </div>
           </div>
@@ -133,7 +148,47 @@ function UserChatBox({conversation,officialAdminId,onClose,messengerMode=false,d
   </section>;
 }
 
+type AgentBooking = Pick<ChatMessage,"id"|"content"|"createdAt"|"conversationId"|"seenAt">;
+
+function AgentBookings({onChat}:{onChat:(id:string)=>void}) {
+  const [items,setItems]=useState<AgentBooking[]|null>(null);
+  const [error,setError]=useState("");
+  const [query,setQuery]=useState("");
+  useEffect(()=>{
+    let alive=true,busy=false;
+    async function refresh(){
+      if(busy||document.hidden)return;
+      busy=true;
+      try {
+        const r=await privateApi.get("/message/room-admin/bookings");
+        const data=r.data?.data??r.data;
+        if(alive){setItems(data.bookings);setError("");}
+      }catch(e){if(alive)setError(officeError(e));}
+      finally{busy=false;}
+    }
+    void refresh();
+    const timer=window.setInterval(refresh,10000);
+    return ()=>{alive=false;window.clearInterval(timer)};
+  },[]);
+  const list=items?.filter(item=>item.content?.toLowerCase().includes(query.trim().toLowerCase()));
+  return <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50 p-3">
+    <label className="block text-xs font-semibold text-slate-600">पछिल्ला १०० बुकिङ अनुरोध
+      <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="नाम, फोन वा कोठा खोज्नुहोस्" className="mt-2 block w-full rounded-xl border bg-white p-3 text-base font-normal"/>
+    </label>
+    {error&&<p role="alert" className="py-3 text-red-700">{error}</p>}
+    {!error&&!list?.length&&<p role="status" className="p-6 text-center text-sm">{items===null?"लोड हुँदैछ…":query?"मिल्ने अनुरोध भेटिएन।":"अहिलेसम्म बुकिङ अनुरोध छैन।"}</p>}
+    <div className="mt-3 grid gap-3 md:grid-cols-2">
+      {list?.map(item=><article key={item.id} className="min-w-0 whitespace-pre-wrap break-words rounded-xl border bg-white p-4 text-sm shadow-sm">
+        <div className="flex justify-between text-xs text-slate-500"><time>{messageTime(item.createdAt,true)}</time>{!item.seenAt&&<strong className="text-primary">नयाँ</strong>}</div>
+        <BookingMessage content={item.content||""}/>
+        <button type="button" className="mt-2 w-full rounded-lg bg-primary py-2.5 font-semibold text-primary-foreground" onClick={()=>onChat(item.conversationId)}>च्याट खोल्नुहोस्</button>
+      </article>)}
+    </div>
+  </div>;
+}
+
 export function RoomAdminInbox({ messengerMode = false }: { messengerMode?: boolean }) {
+  const [bookings,setBookings]=useState(false);
   const [conversations,setConversations]=useState<MessageConversation[]>([]);
   const [officialAdminId,setOfficialAdminId]=useState("");
   const [openIds,setOpenIds]=useState<string[]>([]);
@@ -177,7 +232,10 @@ export function RoomAdminInbox({ messengerMode = false }: { messengerMode?: bool
   const filtered=conversations.filter(conversation=>!query||`${conversation.otherUser?.name||"Client"} ${conversation.lastMessage?.content||""}`.toLocaleLowerCase().includes(query));
   if(messengerMode)return <section aria-label="Agent inbox" className="flex h-full min-h-0 min-w-0 flex-col">
     {error&&<p role="alert" className="shrink-0 break-words border-b bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-    <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(255px,330px)_minmax(0,1fr)]">
+    <div className="flex shrink-0 gap-2 border-b bg-white p-2">
+      {["Chats","Bookings"].map((label,i)=><button key={label} type="button" aria-pressed={bookings===(i===1)} onClick={()=>{setSelectedId(null);setBookings(i===1)}} className={"flex-1 rounded-lg px-3 py-2 text-sm font-semibold "+(bookings===(i===1)?"bg-primary text-primary-foreground":"bg-slate-100 text-slate-700")}>{label}</button>)}
+    </div>
+    {bookings?<AgentBookings onChat={id=>{setSelectedId(id);setBookings(false)}}/>:<div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(255px,330px)_minmax(0,1fr)]">
       <aside aria-label="Customer conversations" className={(selectedConversation?"hidden md:flex":"flex")+" min-h-0 min-w-0 flex-col border-r bg-white"}>
         <div className="shrink-0 border-b px-3 py-3">
           <div className="mb-3 flex items-center justify-between gap-2"><h3 className="font-bold text-slate-900">Chats</h3><SoundToggle/></div>
@@ -199,7 +257,7 @@ export function RoomAdminInbox({ messengerMode = false }: { messengerMode?: bool
       <div className={(selectedConversation?"flex":"hidden md:flex")+" min-h-0 min-w-0 flex-col bg-slate-100"}>
         {selectedConversation?<UserChatBox key={selectedConversation.id} conversation={selectedConversation} officialAdminId={officialAdminId} onClose={()=>setSelectedId(null)} messengerMode draftValue={drafts[selectedConversation.id]||""} onDraftChange={value=>setDrafts(current=>({...current,[selectedConversation.id]:value}))}/>:<div className="flex min-h-0 flex-1 flex-col items-center justify-center p-8 text-center"><div className="mb-4 rounded-full bg-white p-5 text-primary shadow-sm"><MessageCircle className="h-10 w-10" aria-hidden="true"/></div><h3 className="font-bold text-slate-800">RoomKhoj Agent</h3><p className="mt-1 text-sm text-slate-500">Select a chat to start.</p></div>}
       </div>
-    </div>
+    </div>}
   </section>;
   return <section className="space-y-3">
 

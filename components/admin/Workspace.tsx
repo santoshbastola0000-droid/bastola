@@ -1,4 +1,5 @@
 "use client";
+import { AdminAgentChatbox } from "@/components/admin/AdminAgentChatbox";
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -37,6 +38,7 @@ export function AdminWorkspace({ children }: { children: ReactNode }) {
     <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-10">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <Link href="/admin/dashboard" onClick={navigate} className="flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-primary"><Home className="h-4 w-4" />Admin home{!home && <><span className="text-slate-300">/</span><span className="text-slate-900">{current?.title || "Details"}</span></>}</Link>
+        <AdminAgentChatbox />
         {!home && <button type="button" aria-expanded={browse} aria-controls="admin-service-browser" onClick={() => setBrowse(!browse)} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold shadow-sm hover:bg-slate-100"><LayoutGrid className="h-4 w-4" />{browse ? "Close services" : "Browse services"}<ChevronDown className={cn("h-4 w-4", browse && "rotate-180")} /></button>}
       </div>
       {home && <section className="mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-primary to-primary/80 p-6 text-primary-foreground sm:p-8">
