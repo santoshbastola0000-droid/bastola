@@ -1,4 +1,5 @@
 "use client";
+import { BookingRequest } from "@/components/office/BookingRequest";
 import { FormEvent, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { playUiSound, unlockSounds } from "@/lib/ui-sounds";
@@ -94,6 +95,7 @@ export function RoomListingBody({room,onDetails,compact=false}: {room:AvailableR
     </div>
     )}
     {validListingDate&&<p className="flex items-center gap-1 text-[10px] text-muted-foreground"><CalendarDays className="h-3 w-3" aria-hidden="true"/><span>Listed · <time dateTime={validListingDate.toISOString()} title={listingTime.format(validListingDate)+" (Nepal time)"}>{compact?listingDay.format(validListingDate):listingTime.format(validListingDate)+" (Nepal time)"}</time></span></p>}
+    <BookingRequest key={room.id} roomId={room.id} kind="office"/>
     <AdminRoomMessage room={room} compact={compact}/>
     <RoomListingActions room={room} onMessage={message} compact={compact}/>
     <section className={compact?"rounded-md bg-muted/40 px-2 py-1":"space-y-1"}>{!compact&&<h4 className="text-base font-extrabold">Description</h4>}<div className={compact?"max-h-8 overflow-hidden text-[11px] leading-4":"text-sm leading-relaxed"}><DescriptionLabels text={room.details||("Room for rent in "+room.location+". Contact Room Khoj for availability and viewing.")}/></div>{!compact&&<p className="text-[10px] text-muted-foreground">Room code · <span className="font-mono">{room.code}</span></p>}</section>
