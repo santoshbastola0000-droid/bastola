@@ -1,4 +1,5 @@
 "use client";
+import { BackButton } from "@/components/common/BackButton";
 
 import {
   Suspense,
@@ -7,7 +8,6 @@ import {
   useState,
 } from "react";
 import {
-  ArrowLeft,
   Bell,
   Check,
   ChevronDown,
@@ -533,14 +533,7 @@ function NotificationsContent() {
     <main className="min-h-screen bg-white text-slate-950">
       <section className="mx-auto min-h-screen w-full max-w-[680px] bg-white">
         <header className="sticky top-0 z-30 grid grid-cols-[44px_1fr_44px] items-center border-b border-slate-100 bg-white/95 px-3 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="flex h-10 w-10 items-center justify-center rounded-full transition active:bg-slate-100"
-            aria-label="Back"
-          >
-            <ArrowLeft className="h-7 w-7" />
-          </button>
+          <BackButton fallback="/feed" iconOnly className="px-2"/>
 
           <div className="flex min-w-0 items-center justify-center gap-1">
             <h1 className="truncate text-[23px] font-black tracking-tight">

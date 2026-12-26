@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Home, ArrowLeft, AlertCircle } from "lucide-react";
+import { BackButton } from "@/components/common/BackButton";
+import { Home, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
-  const router = useRouter();
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-white flex items-center justify-center p-4">
@@ -35,14 +34,7 @@ export default function NotFound() {
 
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Button
-            onClick={() => router.back()}
-            variant="outline"
-            className="cursor-pointer gap-2"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Go Back
-          </Button>
+          <BackButton fallback="/" label="Go Back"/>
 
           <Link href="/">
             <Button className="bg-primary hover:bg-primary-dark cursor-pointer gap-2 w-full sm:w-auto">

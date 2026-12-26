@@ -1,6 +1,6 @@
 "use client";
 import { useUserStore } from "@/stores/user-store";
-import { Bookmark, SlidersHorizontal, ClipboardPenLine } from "lucide-react";
+import { Bookmark, SlidersHorizontal, ClipboardPenLine, Download } from "lucide-react";
 import { RoomCustomerDetailsForm } from "./RoomCustomerDetailsForm";
 import { readSaved, SAVE_EVENT } from "./RoomListingActions";
 import { loadAvailabilityRooms } from "@/lib/availability-list";
@@ -20,17 +20,14 @@ export function RoomContactUnlock({roomId}: {roomId:string}) {
  <style jsx>{`@keyframes reveal{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}.contact-reveal{animation:reveal .35s ease-out}@media(prefers-reduced-motion:reduce){.contact-reveal{animation:none}}`}</style></div>;
 }
 export function AvailabilityCard({room,onSelect}: {room:AvailableRoom;hideContact?:boolean;onSelect?: (room:AvailableRoom)=>void}) {
- return <article data-room-availability className="overflow-hidden rounded-[20px] border border-border bg-card text-card-foreground shadow-[0_4px_20px_rgba(0,0,0,0.06)] transition-shadow hover:shadow-[0_8px_28px_rgba(0,0,0,0.10)]">
-   <div className="relative bg-black">
-     {room.hasVideo!==false?<video data-video-intent="room" controls playsInline preload="none" aria-label={room.title+" room video"} className="aspect-[4/3] w-full object-contain" src={officeBackend+'/office/availability/'+encodeURIComponent(room.id)+'/video'}/>:<div className="flex aspect-[4/3] items-center justify-center bg-muted"><img src="/roomkhoj-logo-20261030.png" alt="RoomKhoj — no room video available" loading="lazy" className="h-20 w-20 rounded-xl object-contain"/></div>}
-     <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 bg-gradient-to-b from-black/45 to-transparent p-3 pb-8">
-       <span role="img" aria-label="Room available" className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500 ring-2 ring-white/80 shadow-sm"/>
-       <span className="rounded-lg border border-white/25 bg-black/60 px-2 py-1 font-mono text-[10px] font-medium tracking-wide text-white">{room.code}</span>
+ return <article data-room-availability className="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm transition-shadow hover:shadow-md">
+   <div className="relative isolate bg-neutral-950">
+     {room.hasVideo!==false?<video data-video-intent="room" controls playsInline preload="none" aria-label={room.title+" room video"} className="block aspect-[4/3] w-full object-contain" src={officeBackend+'/office/availability/'+encodeURIComponent(room.id)+'/video'}/>:<div className="flex aspect-[4/3] items-center justify-center bg-muted"><img src="/roomkhoj-logo-20261030.png" alt="RoomKhoj — no room video available" loading="lazy" className="h-20 w-20 rounded-xl object-contain"/></div>}
+     <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 bg-gradient-to-b from-black/55 to-transparent px-2.5 pt-2 pb-10">
+       <div className="flex items-center gap-1.5"><span role="img" aria-label="Room available" className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 ring-2 ring-white/80"/>{room.hasVideo!==false&&<a href={officeBackend+'/office/availability/'+encodeURIComponent(room.id)+'/video/download'} download aria-label="Download room video" className="pointer-events-auto inline-flex min-h-8 items-center gap-1 rounded-lg bg-black/65 px-2 text-xs font-semibold text-white hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-white"><Download className="h-3.5 w-3.5" aria-hidden="true"/>Download</a>}</div>
+       <span className="rounded-md bg-black/65 px-2 py-1 font-mono text-[11px] font-medium text-white">{room.code}</span>
      </div>
    </div>
-   {room.hasVideo!==false&&<div className="flex justify-end border-b border-border bg-card px-3 py-2">
-     <a href={officeBackend+'/office/availability/'+encodeURIComponent(room.id)+'/video/download'} download className="inline-flex min-h-9 items-center rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10">↓ Download video</a>
-   </div>}
    <RoomListingBody room={room} compact onDetails={onSelect?()=>onSelect(room):undefined}/>
  </article>;
 }
@@ -91,7 +88,7 @@ export function RoomAvailability({hideContact=true,embedded=false}: {hideContact
    {error&&<div role="alert" className="rounded-xl bg-destructive/10 p-3 text-xs text-destructive"><p>{error}</p><button type="button" onClick={()=>setRetry(v=>v+1)} className="mt-2 rounded-lg border px-3 py-1.5">Retry</button></div>}
    {loading?<p role="status" className="py-4 text-xs text-muted-foreground">Loading rooms…</p>:<>
     <p aria-live="polite" className="text-xs text-muted-foreground">{total} {savedOnly?'saved available':'available'} rooms</p>
-    <div className="grid gap-3 sm:grid-cols-2">{rooms.map(room=><AvailabilityCard key={room.id} room={room} hideContact={hideContact} onSelect={openRoom}/>)}</div>
+    <div className="grid gap-2.5 sm:grid-cols-2">{rooms.map(room=><AvailabilityCard key={room.id} room={room} hideContact={hideContact} onSelect={openRoom}/>)}</div>
     {!rooms.length&&!error&&<p className="rounded-xl border border-dashed p-5 text-center text-xs text-muted-foreground">{savedOnly&&!savedIds.length?'Card को Save थिचेर यहाँ rooms राख्नुहोस्।':'मिल्ने room भेटिएन। Search वा filters परिवर्तन गर्नुहोस्।'}</p>}
     {(page>0||total>24)&&<div className="flex justify-between"><button disabled={page===0} onClick={()=>setPage(p=>p-1)} className="rounded-lg border px-3 py-1.5 text-xs disabled:opacity-40">Previous</button><button disabled={(page+1)*24>=total} onClick={()=>setPage(p=>p+1)} className="rounded-lg border px-3 py-1.5 text-xs disabled:opacity-40">Next</button></div>}
    </>}

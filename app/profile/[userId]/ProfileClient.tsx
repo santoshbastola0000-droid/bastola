@@ -29,6 +29,8 @@ import {
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/common/BackButton";
+import Link from "next/link";
 import {
   profileService,
   type FriendStatus,
@@ -374,16 +376,16 @@ export default function PublicProfilePage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl p-6 text-center text-sm text-muted-foreground">
-        Loading profile...
+      <div className="mx-auto max-w-5xl p-6 text-sm text-muted-foreground">
+        <BackButton fallback={currentUser?"/feed":"/rooms"}/><p className="mt-8 text-center">Loading profile...</p>
       </div>
     );
   }
 
   if (!profile) {
     return (
-      <div className="p-6 text-center">
-        Profile not found.
+      <div className="mx-auto max-w-5xl p-6">
+        <BackButton fallback={currentUser?"/feed":"/rooms"}/><p className="mt-8 text-center">Profile not found.</p>
       </div>
     );
   }
@@ -419,10 +421,11 @@ export default function PublicProfilePage() {
           : "Add Friend";
 
   return (
-    <main className="min-h-screen bg-white pb-24 text-slate-950">
-      <div className="mx-auto max-w-5xl sm:px-3">
-        <section className="overflow-hidden bg-white sm:rounded-b-[24px] sm:shadow-sm">
-          <div className="relative h-32 bg-gradient-to-r from-red-700 via-red-600 to-red-500 sm:h-48">
+    <main className="min-h-screen bg-slate-50 pb-24 text-slate-950">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur"><div className="mx-auto flex min-h-14 max-w-6xl items-center justify-between gap-3 px-3 sm:px-6"><BackButton fallback={currentUser?"/feed":"/rooms"}/><span className="min-w-0 flex-1 truncate text-center text-sm font-bold sm:text-left">Profile</span><nav aria-label="Profile shortcuts" className="hidden items-center gap-4 text-sm font-semibold sm:flex">{currentUser&&<Link className="text-slate-600 hover:text-red-600" href="/feed">Feed</Link>}<Link className="text-slate-600 hover:text-red-600" href="/rooms">Rooms</Link></nav></div></header>
+      <div className="mx-auto max-w-6xl sm:px-4 sm:pt-4">
+        <section className="overflow-hidden bg-white sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
+          <div className="relative h-32 bg-gradient-to-r from-red-700 via-red-600 to-red-500 sm:h-56 lg:h-64">
             {coverPhoto ? (
               <img
                 src={coverPhoto}
