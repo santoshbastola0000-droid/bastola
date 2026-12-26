@@ -10,7 +10,7 @@ import {
   Loader2,
   Bell,
   Gamepad2, Clapperboard, UserRound, Home, PlusCircle, BriefcaseBusiness, MessageCircle, Truck,
-  LayoutDashboard, Building2, Gift, ClipboardList, Settings,
+  LayoutDashboard, Building2, Hotel, Gift, ClipboardList, Settings,
   CircleHelp, ChevronDown, ChevronRight, LogOut, Wrench,
   Droplets, Sparkles, Wifi, PhoneCall, UsersRound, Keyboard, Search, type LucideIcon,
 } from "lucide-react";
@@ -72,6 +72,7 @@ export function NavBar({solid=false}:{solid?:boolean}={}) {
   const serviceTiles: { key: string; title: string; icon: LucideIcon; href?: string }[] = [
     { key: "feed", title: label("Feed", "फिड"), icon: Home, href: isAuthenticated?"/feed":"/rooms" },
     { key: "rooms", title: label("Room", "कोठा"), icon: Building2, href: "/rooms" },
+    { key: "hotels", title: label("Hotels", "होटल"), icon: Hotel, href: "/hotels" },
     { key: "reels", title: label("Reels", "रिल्स"), icon: Clapperboard, href: "/reels" },
     { key: "profile", title: label("Profile", "प्रोफाइल"), icon: UserRound, href: protectedHref("/user/dashboard/profile") },
     { key: "moving", title: label("Room shifting", "कोठा सार्ने सेवा"), icon: Truck },
