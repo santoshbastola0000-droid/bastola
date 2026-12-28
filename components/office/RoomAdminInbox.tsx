@@ -8,10 +8,18 @@ import type { ChatMessage, MessageConversation } from "@/http/services/message.s
 import { SoundToggle } from "@/components/SiteSoundEffects";
 import { playUiSound, playIncomingMessageSound, unlockSounds } from "@/lib/ui-sounds";
 
-function BookingMessage({content}:{content:string}) {
+// A booking card must come from the server's booking marker, not user-written text.
+export function isBookingMessage(message:Pick<ChatMessage,"content"|"mediaStorage">) {
+  return message.mediaStorage==="ROOM_BOOKING" && /^नयाँ बुकिङ अनुरोध · (AI Call|Website) · Pending\n/.test(message.content);
+}
+
+export function BookingMessage({content}:{content:string}) {
   const lines=content.split("\n");
-  const link=lines.find(line=>/^\/(?:property\/|rooms\?room=)[a-f0-9-]{36}$/i.test(line));
-  const phone=lines[2]?.split(" – ")[1]?.replace(/[ ()-]/g,"");
+  // Office bookings use /rooms/availability; /rooms is the current alias.
+  // Only exact internal paths with valid room UUIDs become clickable.
+  const link=lines.find(line=>/^\/(?:property\/|rooms(?:\/availability)?\?room=)[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(line));
+  const contact=lines.find(line=>/^सम्पर्क(?: \(कलमा दिएको\))? – /.test(line));
+  const phone=contact?.split(" – ")[1]?.replace(/[ ()-]/g,"");
   return <section className="space-y-2 py-1">
     <div className="font-bold text-slate-900">बुकिङ अनुरोध</div>
     <span className="inline-block rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900">{lines[0].split(" · ")[1]} · पुष्टि हुन बाँकी</span>
@@ -132,7 +140,7 @@ function UserChatBox({conversation,officialAdminId,onClose,messengerMode=false,d
           {showDay&&<div className="mb-3 flex justify-center"><span className="rounded-full bg-white px-3 py-1 text-[11px] text-slate-500 shadow-sm">{day===new Date().toDateString()?"Today":new Date(message.createdAt).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}</span></div>}
           <div className={"flex "+(mine?"justify-end":"justify-start")}>
             <div className={messengerMode?("max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm leading-5 shadow-sm sm:max-w-[76%] "+(mine?"rounded-br-sm bg-primary/10 text-slate-900":"rounded-bl-sm bg-white text-slate-900")):("max-w-[90%] whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-xs "+(mine?"bg-primary text-primary-foreground":"border bg-white text-slate-900"))}>
-              {!mine&&message.content?/^नयाँ बुकिङ अनुरोध · (AI Call|Website) · Pending\n/.test(message.content)?<BookingMessage content={message.content}/>:<AdminRoomInquiry content={message.content} cache={roomCache.current}/>:message.content||"["+message.type+"]"}
+              {!mine&&message.content?isBookingMessage(message)?<BookingMessage content={message.content}/>:<AdminRoomInquiry content={message.content} cache={roomCache.current}/>:message.content||"["+message.type+"]"}
               {messengerMode&&<div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-slate-500"><span>{messageTime(message.createdAt)}</span>{mine&&(message.seenAt?<CheckCheck className="h-3.5 w-3.5 text-primary" aria-label="Read"/>:message.deliveredAt?<CheckCheck className="h-3.5 w-3.5" aria-label="Delivered"/>:<Check className="h-3.5 w-3.5" aria-label="Sent"/>)}</div>}
             </div>
           </div>
