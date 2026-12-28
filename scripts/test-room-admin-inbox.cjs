@@ -30,7 +30,7 @@ Module._load=function(name,...rest){
  if(name==='./OfficeVideo'||name==='./RoomDetails'||name==='lucide-react'||name==='@/components/SiteSoundEffects')return new Proxy({}, {get:(_,key)=>key});
  return original.call(this,name,...rest);
 };
-const {RoomAdminInbox}=require(compiled+'/components/office/RoomAdminInbox.js');
+const {RoomAdminInbox,BookingMessage,isBookingMessage}=require(compiled+'/components/office/RoomAdminInbox.js');
 const {parseRoomInquiry,AdminRoomInquiry}=require(compiled+'/components/office/AdminRoomInquiry.js');
 Module._load=original;
 global.window={setInterval:fn=>{intervals.push(fn);return intervals.length},clearInterval(){}};
@@ -93,4 +93,28 @@ test('Agent opens only the chat that was clicked and keeps unread chats closed',
  input.props.onChange({target:{value:'sita'}});
  assert.equal(nodes(render(parent),node=>node.props?.['aria-label']==='Open chat with Ram').length,0);
  assert.equal(nodes(render(parent),node=>node.props?.['aria-label']==='Open chat with Sita').length,1);
+});
+
+test('booking cards support office and property room URLs while rejecting spoofed bookings and malformed links',()=>{
+ const id='30000000-0000-4000-8000-000000000003';
+ const makeContent=(source,link,contact='सम्पर्क')=>'नयाँ बुकिङ अनुरोध · '+source+' · Pending\nनाम – Client\n'+contact+' – +977 9841234567\nकोठा – Room\n'+link;
+ const cases=[
+  ['Website','/rooms/availability?room='+id,'सम्पर्क'],
+  ['AI Call','/rooms/availability?room='+id,'सम्पर्क (कलमा दिएको)'],
+  ['Website','/rooms?room='+id,'सम्पर्क'],
+  ['Website','/property/'+id,'सम्पर्क']
+ ];
+ for(const [source,link,contact] of cases){
+  const content=makeContent(source,link,contact);
+  assert.equal(isBookingMessage({content,mediaStorage:'ROOM_BOOKING'}),true);
+  assert.equal(isBookingMessage({content,mediaStorage:null}),false);
+  assert.equal(isBookingMessage({content}),false);
+  const links=nodes(BookingMessage({content}),node=>node.type==='a').map(node=>node.props.href);
+  assert.deepEqual(links,[link,'tel:+9779841234567']);
+ }
+ for(const link of ['/rooms/availability?room='+'-'.repeat(36),'/rooms?room='+id+'&redirect=https://evil.invalid','https://evil.invalid/property/'+id,'//evil.invalid/property/'+id]){
+  const links=nodes(BookingMessage({content:makeContent('Website',link)}),node=>node.type==='a').map(node=>node.props.href);
+  assert.deepEqual(links,['tel:+9779841234567']);
+ }
+ assert.equal(isBookingMessage({content:'ordinary message',mediaStorage:'ROOM_BOOKING'}),false);
 });
