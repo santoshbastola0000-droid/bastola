@@ -1,11 +1,16 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { Fragment, FormEvent, useEffect, useMemo, useState } from 'react';
 import { Search, Plus, ArrowUpDown, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { officeService, officeError, OwnerContact } from '@/http/services/office.service';
 import { OfficeVideo } from './OfficeVideo';
 
 const input='w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900';
+function formatDate(value?:string) {
+  if(!value)return '—';
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?'—':date.toLocaleDateString('en-GB',{timeZone:'Asia/Kathmandu'});
+}
 type SortKey='createdAt'|'ownerName'|'ownerPhone'|'location'|'roomType'|'matchedRoomCount'|'duplicateCount';
 
 export function OwnerContacts() {
@@ -90,7 +95,7 @@ export function OwnerContacts() {
           <th className={th}>Preview</th>
         </tr></thead>
         <tbody className="divide-y divide-slate-100">
-          {!loading&&visible.map((item,index)=><tr key={item.id} className="hover:bg-slate-50">
+          {!loading&&visible.map((item,index)=><Fragment key={item.id}><tr className="hover:bg-slate-50">
             <td className={td+' font-semibold tabular-nums'}>{index+1}</td>
             <td className={td}><span className="font-semibold">{item.ownerName||'—'}</span></td>
             <td className={td}><span className="font-semibold tabular-nums">{item.ownerPhone}</span></td>
@@ -98,18 +103,52 @@ export function OwnerContacts() {
             <td className={td}>{item.roomType}</td>
             <td className={td}>{item.duplicateCount>1?<span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-800"><AlertTriangle className="h-3 w-3"/>DUPLICATE · {item.duplicateCount}</span>:<span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700"><CheckCircle2 className="h-3 w-3"/>Unique</span>}</td>
             <td className={td}><span className={item.matchedRoomCount?'font-bold text-blue-700':'text-slate-400'}>{item.matchedRoomCount} room{item.matchedRoomCount===1?'':'s'}</span></td>
-            <td className={td}><button type="button" onClick={()=>setExpanded(v=>v===item.id?null:item.id)} className="rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-800">{expanded===item.id?'Hide matches':'View matches'}</button></td>
-          </tr>)}
+            <td className={td}><button type="button" aria-expanded={expanded===item.id} onClick={()=>setExpanded(v=>v===item.id?null:item.id)} className="rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-800">{expanded===item.id?'Hide details':'View details'}</button></td>
+          </tr>
+          {expanded===item.id&&<tr><td colSpan={8} className="bg-slate-50 p-3 sm:p-4">
+            <div className="space-y-4">
+              <div>
+                <h3 className="mb-2 font-bold text-slate-900">Owner details</h3>
+                <dl className="grid gap-2 rounded-lg border bg-white p-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {([['Owner',item.ownerName],['Phone number',item.ownerPhone],['Locations',item.location],['Room types',item.roomType],['First recorded',formatDate(item.createdAt)],['Last updated',formatDate(item.updatedAt)],['Latest notes',item.notes]]).map(([label,value])=><div key={label} className="min-w-0"><dt className="text-xs font-semibold text-slate-500">{label}</dt><dd className="break-words whitespace-pre-wrap text-sm font-medium text-slate-900">{value||'—'}</dd></div>)}
+                </dl>
+              </div>
+              {!!item.savedContacts?.length&&<div>
+                <h4 className="mb-2 text-sm font-bold">Saved owner contacts ({item.savedContacts.length})</h4>
+                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                  {item.savedContacts.map(contact=><article key={contact.id} className="space-y-1 rounded-lg border bg-white p-3 text-sm">
+                    <strong className="block">{contact.ownerName||'Owner name not recorded'}</strong>
+                    <p className="font-semibold tabular-nums">{contact.ownerPhone}</p>
+                    <p className="break-words">{contact.location} · {contact.roomType}</p>
+                    {contact.notes&&<p className="whitespace-pre-wrap break-words text-slate-600">{contact.notes}</p>}
+                    <p className="text-xs text-slate-500">Saved {formatDate(contact.createdAt)}</p>
+                  </article>)}
+                </div>
+              </div>}
+              <div>
+                <h4 className="mb-2 text-sm font-bold">Related room records ({item.matchedRoomCount})</h4>
+                {!item.matches?.length?<p className="text-sm text-slate-500">No matching room records.</p>:<div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                  {item.matches.map(room=><article key={room.id} className="overflow-hidden rounded-lg border bg-white">
+                    {room.hasVideo&&<OfficeVideo roomId={room.id} compact/>}
+                    <div className="space-y-1 p-3 text-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-1"><strong>{room.title||room.code}</strong><span className="rounded bg-slate-100 px-2 py-1 text-xs font-semibold">{room.status}</span></div>
+                      <p className="text-xs text-slate-500">{room.source==='ROOM_MANAGEMENT'?'Room Management':room.source==='RECEPTION'?'Office Reception':'Room record'} · {room.roomType}</p>
+                      <p className="break-words font-medium">{room.location||'Location not recorded'}</p>
+                      {room.address&&room.address!==room.location&&<p className="break-words text-slate-600">Address: {room.address}</p>}
+                      {room.ownerName&&<p>Owner: {room.ownerName}</p>}
+                      {room.ownerPhone&&<p className="font-semibold tabular-nums">Phone: {room.ownerPhone}</p>}
+                      {room.price!=null&&<p>Rent: Rs. {Number(room.price).toLocaleString('en-NP')}</p>}
+                      {room.createdAt&&<p className="text-xs text-slate-500">Recorded {formatDate(room.createdAt)}</p>}
+                    </div>
+                  </article>)}
+                </div>}
+              </div>
+            </div>
+          </td></tr>}
+          </Fragment>)}
           {(loading||listError||visible.length===0)&&<tr><td colSpan={8} className="p-8 text-center text-sm text-slate-500">{loading?'Loading owner contacts…':listError?'Could not load owner contacts.':q.trim()?'No matching owner contacts.':'No owner contact records found. Add the first owner contact.'}</td></tr>}
         </tbody>
       </table>
     </div>
-    {!loading&&visible.filter(x=>expanded===x.id).map(item=><div key={item.id} className="space-y-3 rounded-lg border border-blue-100 bg-blue-50/40 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-bold">Previous Reception / Office matches</h3><p className="text-xs text-slate-600">{item.ownerPhone} · {item.matchedRoomCount} matching room records</p></div><span className="rounded-full bg-white px-2 py-1 text-xs font-semibold">{item.matches.length} shown</span></div>
-      {item.matches.length===0?<p className="text-xs text-slate-500">यो नम्बर पुरानो Reception room records मा भेटिएन।</p>:<div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{item.matches.map(room=><article key={room.id} className="overflow-hidden rounded-lg border bg-white">
-        {room.hasVideo?<OfficeVideo roomId={room.id} compact/>:<div className="flex aspect-video items-center justify-center bg-slate-100 text-xs text-slate-400">No video saved</div>}
-        <div className="space-y-1 p-2"><div className="flex items-center justify-between gap-2"><strong className="text-xs">{room.code}</strong><span className="text-[10px] font-semibold text-slate-500">{room.status}</span></div><p className="text-xs font-medium">{room.title} · {room.roomType}</p><p className="text-xs text-slate-500">{room.location}</p></div>
-      </article>)}</div>}
-    </div>)}
   </section>;
 }
