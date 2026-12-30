@@ -1,11 +1,13 @@
 "use client";
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { MapPin, Plus, Search, RefreshCw, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { privateApi } from '@/http/api/privateApi';
 import { officeError } from '@/http/services/office.service';
 import { PhoneReveal } from './PhoneReveal';
+import { NEPALI_MONTHS } from '@/lib/nepali-date.utils';
+import { BS_YEARS, bsDate, daysInBsMonth, demandPeriodPrefix, todayBs, type DemandPeriod } from '@/lib/bs-demand-period';
 
 type DemandStatus = 'UNFIXED'|'FIXED'|'CANCELLED'|'NEXT_TIME';
 type PaymentMethod = 'UNPAID'|'CASH'|'ONLINE'|'MIXED'|'OTHER';
@@ -28,7 +30,12 @@ const money=(n:string|number)=>Number(n).toLocaleString('en-IN',{maximumFraction
 
 export function LocationDemand(){
   const qc=useQueryClient();
-  const [month,setMonth]=useState('');
+  const [today,setToday]=useState(()=>todayBs());
+  const [selectedDate,setSelectedDate]=useState(()=>todayBs());
+  const [scope,setScope]=useState<DemandPeriod>('daily');
+  const [selectedYear,selectedMonth,selectedDay]=selectedDate.split('/').map(Number);
+  const period=demandPeriodPrefix(scope,selectedDate);
+  useEffect(()=>{const refreshDate=()=>setToday(todayBs());const timer=window.setInterval(refreshDate,30_000);window.addEventListener('focus',refreshDate);return()=>{window.clearInterval(timer);window.removeEventListener('focus',refreshDate);};},[]);
   const [locationId,setLocationId]=useState('');
   const [status,setStatus]=useState('ALL');
   const [searchInput,setSearchInput]=useState('');
@@ -43,8 +50,8 @@ export function LocationDemand(){
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
   const query=useQuery({
-    queryKey:['office-location-demand',month,locationId,status,q,page],
-    queryFn:async()=>{const response=await privateApi.get('/office/location-demand',{params:{month,locationId,status,q,page}});
+    queryKey:['office-location-demand',period,locationId,status,q,page],
+    queryFn:async()=>{const response=await privateApi.get('/office/location-demand',{params:{period,locationId,status,q,page}});
       return (response.data?.data??response.data) as Result;},
     retry:1,
     refetchOnWindowFocus:true,
@@ -56,7 +63,7 @@ export function LocationDemand(){
   const refresh=()=>qc.invalidateQueries({queryKey:['office-location-demand']});
   const chooseLocation=(id:string)=>{setLocationId(id);setStatus(id?'PENDING':'ALL');setQ('');setSearchInput('');setPage(0);};
   const update=<K extends keyof Draft,>(key:K,value:Draft[K])=>setDraft(old=>old?{...old,[key]:value}:old);
-  const openNew=()=>{setEdit(null);setError('');setNotice('');setDraft({...EMPTY,formDate:month?month+'/':'',locationIds:locationId?[locationId]:[]});};
+  const openNew=()=>{setEdit(null);setError('');setNotice('');setDraft({...EMPTY,formDate:scope==='all'?today:selectedDate,locationIds:locationId?[locationId]:[]});};
   const openEdit=(r:DemandRecord)=>{setEdit({id:r.id,version:r.version});setError('');setNotice('');setDraft({
     name:r.name,phone:r.phone,formDate:r.formDate,roomsShown:String(r.roomsShown),requirement:r.requirement,
     payment:String(r.payment),paymentMethod:r.paymentMethod,status:r.status,fixedPlace:r.fixedPlace,notes:r.notes,locationIds:r.locations.map(l=>l.id),
@@ -84,14 +91,27 @@ export function LocationDemand(){
   }
   return <section className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-3 sm:p-5" aria-label="Location wise demand">
     <header className="flex flex-wrap items-start justify-between gap-3">
-      <div><h2 className="flex items-center gap-2 text-xl font-bold"><MapPin className="h-5 w-5 text-blue-700"/>Location Wise</h2><p className="mt-1 text-sm text-slate-600">Customer room demand register</p></div>
+      <div><h2 className="flex items-center gap-2 text-xl font-bold"><MapPin className="h-5 w-5 text-blue-700"/>Location Wise</h2><p className="mt-1 text-sm text-slate-600">Customer room demand register</p><div className="mt-2 inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-blue-900"><span className="text-xs font-medium">Today (B.S.)</span><strong className="text-base tabular-nums">{today}</strong></div></div>
       <div className="flex flex-wrap gap-2"><button type="button" className={btn} onClick={()=>void refresh()} disabled={query.isFetching||busy}><RefreshCw className="h-4 w-4"/>Refresh</button><button type="button" className={btn} onClick={()=>{setAddingLocation(v=>!v);setError('');}} disabled={busy}><Plus className="h-4 w-4"/>Add Location</button><button type="button" className={primary} onClick={openNew} disabled={busy||query.isLoading||query.isError}><Plus className="h-4 w-4"/>Add Record</button></div>
     </header>
     {(error||query.isError)&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error||officeError(query.error)}</p>}
     {notice&&<p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     {addingLocation&&<form className="flex flex-wrap items-end gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3" onSubmit={saveLocation}><label className="min-w-[160px] flex-1 text-sm font-medium">New location<input className={input} value={locationName} onChange={e=>setLocationName(e.target.value)} placeholder="e.g. Nadipur" required maxLength={120}/></label><button className={primary} disabled={busy}>Save Location</button><button className={btn} type="button" disabled={busy} onClick={()=>setAddingLocation(false)}>Cancel</button></form>}
     <div className="flex flex-wrap items-end gap-3">
-      <label className="w-full max-w-xs text-sm font-medium">Form month (B.S.)<select className={input} value={month} onChange={e=>{setMonth(e.target.value);setPage(0);}}><option value="">All months</option>{[...new Set([...(data?.months??[]),...(month?[month]:[])])].sort().reverse().map(m=><option value={m} key={m}>{m}</option>)}</select></label>
+      <div className="w-full space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Demand reporting period">
+            {(['daily','monthly','yearly','all'] as const).map(item=><button key={item} type="button" aria-pressed={scope===item} onClick={()=>{setScope(item);setPage(0);}} className={'rounded-lg px-3 py-2 text-sm font-semibold '+(scope===item?'bg-blue-700 text-white':'border border-slate-300 bg-white text-slate-700 hover:bg-blue-50')}>{item==='daily'?'Daily':item==='monthly'?'Monthly':item==='yearly'?'Yearly':'All time'}</button>)}
+          </div>
+          <button type="button" className={btn} onClick={()=>{setSelectedDate(todayBs());setScope('daily');setPage(0);}}>Today</button>
+        </div>
+        {scope!=='all'&&<div className="flex flex-wrap items-end gap-2">
+          <label className="min-w-24 flex-1 text-xs font-semibold">B.S. year<select className={input} value={selectedYear} onChange={e=>{setSelectedDate(bsDate(Number(e.target.value),selectedMonth,selectedDay));setPage(0);}}>{BS_YEARS.map(y=><option key={y} value={y}>{y}</option>)}</select></label>
+          {scope!=='yearly'&&<label className="min-w-32 flex-1 text-xs font-semibold">Month<select className={input} value={selectedMonth} onChange={e=>{setSelectedDate(bsDate(selectedYear,Number(e.target.value),selectedDay));setPage(0);}}>{NEPALI_MONTHS.map(m=><option key={m.month} value={m.month}>{String(m.month).padStart(2,'0')} · {m.name}</option>)}</select></label>}
+          {scope==='daily'&&<label className="min-w-20 flex-1 text-xs font-semibold">Day<select className={input} value={selectedDay} onChange={e=>{setSelectedDate(bsDate(selectedYear,selectedMonth,Number(e.target.value)));setPage(0);}}>{Array.from({length:daysInBsMonth(selectedYear,selectedMonth)},(_,i)=>i+1).map(d=><option key={d} value={d}>{String(d).padStart(2,'0')}</option>)}</select></label>}
+        </div>}
+        <p className="text-sm font-semibold text-slate-700">Showing: <span className="tabular-nums">{period||'All dates'}</span></p>
+      </div>
       <label className="min-w-[150px] flex-1 text-sm font-medium">Find location<input className={input} value={locationSearch} onChange={e=>setLocationSearch(e.target.value)} placeholder="Search location…"/></label>
       {data&&<div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-blue-900"><span className="block text-xs">Unique pending customers</span><strong className="text-2xl tabular-nums">{data.summary.pending}</strong><span className="ml-2 text-xs">/ {data.summary.records} records</span></div>}
     </div>
@@ -100,7 +120,7 @@ export function LocationDemand(){
         {cards.map(l=><button type="button" key={l.id} aria-pressed={locationId===l.id} onClick={()=>chooseLocation(locationId===l.id?'':l.id)} title={'View pending customers in '+l.name} className={'flex min-h-28 min-w-0 flex-col items-start justify-between gap-2 rounded-xl border p-3 text-left shadow-sm transition hover:border-blue-500 '+(locationId===l.id?'border-blue-700 bg-blue-700 text-white':'border-slate-200 bg-slate-50 text-slate-900')}><span className="flex items-center gap-1 break-words text-sm font-semibold"><MapPin className="h-3.5 w-3.5 shrink-0"/>{l.name}</span><span className="text-3xl font-bold tabular-nums">{l.pending}</span><span className={'text-xs '+(locationId===l.id?'text-blue-100':'text-slate-500')}>Pending · {l.total} total</span></button>)}
       </div>
       {cards.length===0&&<p className="text-sm text-slate-500">No matching location. Add a new location above.</p>}
-      <p className="text-xs text-slate-500">Counts use unique phone numbers. Unfixed and Next time are pending. A customer may appear in several preferred locations; counts are not added together.</p>
+      <p className="text-xs text-slate-500">Counts are for the selected period and use unique phone numbers. Unfixed and Next time are pending. A customer may appear in several preferred locations; counts are not added together.</p>
     </>}
     {draft&&<form onSubmit={saveRecord} className="space-y-3 rounded-xl border border-blue-200 bg-slate-50 p-3 sm:p-4">
       <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{edit?'Edit customer record':'New customer record'}</h3><button type="button" className={btn} disabled={busy} onClick={()=>{setDraft(null);setEdit(null);setError('');}}>Close</button></div>

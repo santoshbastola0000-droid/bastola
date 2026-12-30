@@ -42,10 +42,10 @@ export type NewStaffTask = {
 export const staffTasksService = {
   profiles: async (): Promise<StaffTaskProfile[]> =>
     (await privateApi.get("/staff-tasks/admin/staff")).data,
-  listAdmin: async (date: string, staffProfileId?: string): Promise<StaffTask[]> =>
-    (await privateApi.get("/staff-tasks/admin", { params: { date, staffProfileId: staffProfileId || undefined } })).data,
-  listMine: async (date: string): Promise<StaffTask[]> =>
-    (await privateApi.get("/staff-tasks/me", { params: { date } })).data,
+  listAdmin: async (date: string, staffProfileId?: string, endDate?: string): Promise<StaffTask[]> =>
+    (await privateApi.get("/staff-tasks/admin", { params: { date, endDate, staffProfileId: staffProfileId || undefined } })).data,
+  listMine: async (date: string, endDate?: string): Promise<StaffTask[]> =>
+    (await privateApi.get("/staff-tasks/me", { params: { date, endDate } })).data,
   assign: async (task: NewStaffTask): Promise<{ id: string }> =>
     (await privateApi.post("/staff-tasks/admin", task)).data,
   close: async (id: string, completionNote: string, submissionVersion: number): Promise<unknown> =>
