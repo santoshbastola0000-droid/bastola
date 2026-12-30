@@ -10,6 +10,12 @@ export type StaffTask = {
   description: string;
   status: "OPEN" | "CLOSED";
   completionNote: string;
+  reviewStatus: "NOT_SUBMITTED" | "PENDING" | "APPROVED" | "REJECTED";
+  submissionVersion: number;
+  reviewedAt: string | null;
+  reviewedByName: string | null;
+  reviewNote: string;
+  reviewHistory: { id: string; eventType: string; version: number; actorName: string | null; note: string; createdAt: string }[];
   closedAt: string | null;
   staffName: string;
   assignedByName: string | null;
@@ -42,6 +48,8 @@ export const staffTasksService = {
     (await privateApi.get("/staff-tasks/me", { params: { date } })).data,
   assign: async (task: NewStaffTask): Promise<{ id: string }> =>
     (await privateApi.post("/staff-tasks/admin", task)).data,
-  close: async (id: string, completionNote: string): Promise<unknown> =>
-    (await privateApi.post("/staff-tasks/me/" + id + "/close", { completionNote })).data,
+  close: async (id: string, completionNote: string, submissionVersion: number): Promise<unknown> =>
+    (await privateApi.post("/staff-tasks/me/" + id + "/close", { completionNote, submissionVersion })).data,
+  review: async ({id, ...body}: {id: string; decision: "APPROVED" | "REJECTED"; reviewNote: string; submissionVersion: number}): Promise<unknown> =>
+    (await privateApi.post("/staff-tasks/admin/" + id + "/review", body)).data,
 };

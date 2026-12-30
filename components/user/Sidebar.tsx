@@ -38,10 +38,13 @@ import {
 import { useUserStore } from "@/stores/user-store";
 import { useLogout } from "@/hooks/useLogout";
 import { LogoutConfirmDialog } from "@/components/LogoutConfirmDialog";
+import { useQuery } from "@tanstack/react-query";
+import { officeService } from "@/http/services/office.service";
 import { staffTrackingService } from "@/http/services/staff-tracking.service";
 
 const navItems = [
   { title: "Office", href: "/user/dashboard/office", icon: Armchair },
+  { title: "Office Reception", href: "/user/dashboard/office/reception", icon: Armchair },
   { title: "Dashboard", href: "/user/dashboard", icon: Home },
   { title: "Profile", href: "/user/dashboard/profile", icon: UserCircle },
   { title: "Friends", href: "/user/dashboard/people", icon: Users },
@@ -141,6 +144,7 @@ function SidebarBody({
   showCollapseBtn,
   cctvAllowed,
   staffTrackingAllowed,
+  officeReceptionAllowed,
 }: {
   collapsed: boolean;
   onNavClick?: () => void;
@@ -148,6 +152,7 @@ function SidebarBody({
   showCollapseBtn?: boolean;
   cctvAllowed: boolean;
   staffTrackingAllowed: boolean;
+  officeReceptionAllowed: boolean;
 }) {
   const router = useRouter();
   const { user } = useUserStore();
@@ -218,6 +223,7 @@ function SidebarBody({
         <TooltipProvider delayDuration={0}>
           {navItems.map((item) => {
             if (item.href === "/staff/cctv" && !cctvAllowed) return null;
+            if (item.href === "/user/dashboard/office/reception" && !officeReceptionAllowed) return null;
             if ((item.href === "/staff/tracking" || item.href === "/staff/tasks") && !staffTrackingAllowed) {
               return null;
             }
@@ -327,6 +333,8 @@ export function UserSidebar({
   onClose,
 }: UserSidebarProps) {
   const user = useUserStore((state) => state.user);
+  const officeAccess = useQuery({ queryKey: ["office-reception-access", user?.id], queryFn: officeService.access, enabled: Boolean(user?.id), retry: false, refetchInterval: 30000 });
+  const officeReceptionAllowed = Boolean(user?.id && officeAccess.data?.allowed && !officeAccess.isError);
   const [cameraUser, setCameraUser] = useState("");
   const [staffTrackingAllowed, setStaffTrackingAllowed] = useState(false);
 
@@ -373,7 +381,7 @@ export function UserSidebar({
           <SidebarBody
             collapsed={false}
             onNavClick={onClose}
-            cctvAllowed={Boolean(user?.id) && cameraUser === String(user?.id)} staffTrackingAllowed={staffTrackingAllowed}
+            cctvAllowed={Boolean(user?.id) && cameraUser === String(user?.id)} staffTrackingAllowed={staffTrackingAllowed} officeReceptionAllowed={officeReceptionAllowed}
           />
         </div>
       </div>
@@ -387,7 +395,7 @@ export function UserSidebar({
         collapsed={isCollapsed}
         onCollapse={() => setIsCollapsed(!isCollapsed)}
         showCollapseBtn
-        cctvAllowed={Boolean(user?.id) && cameraUser === String(user?.id)} staffTrackingAllowed={staffTrackingAllowed}
+        cctvAllowed={Boolean(user?.id) && cameraUser === String(user?.id)} staffTrackingAllowed={staffTrackingAllowed} officeReceptionAllowed={officeReceptionAllowed}
       />
     </div>
   );
