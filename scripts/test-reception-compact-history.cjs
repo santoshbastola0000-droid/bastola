@@ -27,8 +27,9 @@ for(const entry of [{...a,status:'RENTED'},{...a,occupancyStatus:'MOVED_IN'}]) {
  assert.equal(nodes(tree).find(x=>x.type==='input').props.disabled,true);
 }
 const dash=fs.readFileSync('components/office/OfficeDashboard.tsx','utf8');
-const start=dash.indexOf('  async function saveOutcome('),end=dash.indexOf('  const roomEditor',start);
-const body=dash.slice(start,end);assert.ok(!body.includes('setTenantRoom'));assert.ok(!body.includes('setTenantSource'));
+const start=dash.indexOf('  async function saveOutcome('),end=dash.indexOf('\n  }',start);
+assert.ok(start>=0&&end>start,'saveOutcome function not found');
+const body=dash.slice(start,end+4);assert.ok(!body.includes('setTenantRoom'));assert.ok(!body.includes('setTenantSource'));
 const effects=[];let visit;
 const controller=compile('export '+body.trim(),{officeService:{visit:async(...args)=>{visit=args;}},setBusy:v=>effects.push(v),setError:()=>{},setNotice:()=>{},setHistoryRevision:()=>{},setMatchingRevision:()=>{},tab:'history',reloadRooms:()=>assert.fail(),officeError:e=>e.message});
 (async()=>{await controller.saveOutcome(a,'MOVED_IN','confirmed');assert.equal(visit[0],'r1');assert.equal(visit[1].clientPhone,a.clientPhone);assert.equal(visit[2],'MOVED_IN');assert.equal(effects[effects.length-1],false);console.log('PASS client grouping, latest room dedup, exact client isolation, compact fixed checkbox, double-click guard and direct MOVED_IN without tenant form');})().catch(e=>{console.error(e);process.exit(1)});
