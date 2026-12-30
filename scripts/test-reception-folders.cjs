@@ -29,3 +29,14 @@ for(const status of ['ALL','AVAILABLE','EXPIRED','RENTED']) {
   assert.deepEqual(state,{folder:status,page:0,location:'',type:'',price:'',preview:null});
 }
 console.log('PASS Reception private playback and all four folder filter resets');
+
+// Reception must reuse the existing Daily Tasks workflow and role-based API selection.
+assert.match(source,/import DailyStaffTasks from ['"]@\/components\/staff\/DailyStaffTasks['"]/);
+assert.match(source,/\['daily-task','Daily Task',CalendarDays\]/);
+assert.match(source,/tab==='daily-task' && <DailyStaffTasks admin=\{access\.isAdmin\}\/>/);
+assert.match(source,/['"]daily-task['"]\]\.includes\(params\.get\('tab'\)/);
+const taskUi = fs.readFileSync('components/staff/DailyStaffTasks.tsx','utf8');
+assert.match(taskUi,/admin \? staffTasksService\.listAdmin\(date, profileFilter\) : staffTasksService\.listMine\(date\)/);
+assert.match(taskUi,/staffTasksService\.close\(/);
+assert.match(taskUi,/mutationFn: staffTasksService\.review/);
+console.log('PASS Reception Daily Task uses shared assignment, staff self-view, close and admin review workflow');
