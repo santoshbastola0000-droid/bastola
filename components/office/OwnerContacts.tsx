@@ -23,27 +23,36 @@ export function OwnerContacts() {
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
   const [expanded,setExpanded]=useState<string|null>(null);
+  const [loading,setLoading]=useState(true);
+  const [listError,setListError]=useState('');
+  const [refresh,setRefresh]=useState(0);
 
-  async function load(search=q){
-    const result=await officeService.ownerContacts(search);
-    setItems(result.contacts||[]);
-  }
-  useEffect(()=>{let active=true;officeService.ownerContacts('').then(r=>{if(active)setItems(r.contacts||[]);}).catch(e=>{if(active)setError(officeError(e));});return()=>{active=false;};},[]);
+  useEffect(()=>{
+    let active=true;
+    setLoading(true);setListError('');setExpanded(null);
+    const timer=setTimeout(()=>{
+      officeService.ownerContacts(q.trim()).then(r=>{
+        if(active)setItems(Array.isArray(r.contacts)?r.contacts:[]);
+      }).catch(e=>{
+        if(active){setItems([]);setListError(officeError(e));}
+      }).finally(()=>{if(active)setLoading(false);});
+    },q.trim()?250:0);
+    return()=>{active=false;clearTimeout(timer);};
+  },[q,refresh]);
 
   const visible=useMemo(()=>{
-    const filtered=items.filter(x=>!q.trim()||[x.ownerName,x.ownerPhone,x.location,x.roomType,x.notes].some(v=>v?.toLowerCase().includes(q.trim().toLowerCase())));
-    return filtered.sort((a,b)=>{
+    return [...items].sort((a,b)=>{
       const av=a[sort] as string|number, bv=b[sort] as string|number;
       const cmp=typeof av==='number'&&typeof bv==='number'?av-bv:String(av??'').localeCompare(String(bv??''));
       return ascending?cmp:-cmp;
     });
-  },[items,q,sort,ascending]);
+  },[items,sort,ascending]);
 
   async function submit(e:FormEvent){
     e.preventDefault();setBusy(true);setError('');setNotice('');
     try{
       await officeService.createOwnerContact({ownerName:ownerName.trim(),ownerPhone:ownerPhone.trim(),location:location.trim(),roomType:roomType.trim(),notes:notes.trim()});
-      await load('');setQ('');setOwnerName('');setOwnerPhone('');setLocation('');setRoomType('');setNotes('');setShowForm(false);
+      setRefresh(v=>v+1);setQ('');setOwnerName('');setOwnerPhone('');setLocation('');setRoomType('');setNotes('');setShowForm(false);
       setNotice('Owner contact सुरक्षित भयो। Duplicate र पुराना Reception matches जाँच गरियो।');
     }catch(e){setError(officeError(e));}finally{setBusy(false);}
   }
@@ -68,18 +77,21 @@ export function OwnerContacts() {
       <div className="flex gap-2 sm:col-span-2"><button disabled={busy} className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy?'Saving…':'Save Owner Contact'}</button><button type="button" onClick={()=>setShowForm(false)} className="rounded-lg border px-4 py-2 text-xs font-semibold">Cancel</button></div>
     </form>}
     <div className="flex flex-wrap items-center gap-2">
-      <div className="relative min-w-[180px] flex-1"><Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400"/><input className={input+' pl-9'} value={q} onChange={e=>setQ(e.target.value)} placeholder="Search number, owner, location, room type…"/></div>
-      <button type="button" onClick={()=>void load(q).catch(e=>setError(officeError(e)))} className="rounded-lg border px-3 py-2 text-xs font-semibold">Refresh</button>
-      <span className="text-xs text-slate-500">{visible.length} records</span>
+      <div className="relative min-w-[180px] flex-1"><Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400"/><input className={input+' pl-9'} value={q} onChange={e=>setQ(e.target.value)} maxLength={180} placeholder="Search number, owner, location, room type…"/></div>
+      <button type="button" onClick={()=>setRefresh(v=>v+1)} disabled={loading} className="rounded-lg border px-3 py-2 text-xs font-semibold">Refresh</button>
+      <span className="text-xs text-slate-500">{loading?'Loading…':`${visible.length} records`}</span>
     </div>
-    <div className="overflow-x-auto rounded-lg border border-slate-200">
+    {listError&&<p role="alert" className="rounded-lg bg-red-50 p-2 text-sm text-red-700">{listError} — use Refresh to retry.</p>}
+    <div className="overflow-x-auto rounded-lg border border-slate-200" aria-busy={loading}>
       <table className="w-full min-w-[900px] border-collapse">
         <thead className="bg-slate-50"><tr>
+          <th scope="col" className={th}>S.N.</th>
           {([['ownerName','Owner'],['ownerPhone','Contact Number'],['location','Location'],['roomType','Room Type'],['duplicateCount','Duplicate'],['matchedRoomCount','Old Reception Match']] as [SortKey,string][]).map(([key,label])=><th key={key} className={th}><button type="button" onClick={()=>sortBy(key)} className="inline-flex items-center gap-1">{label}<ArrowUpDown className="h-3 w-3"/></button></th>)}
           <th className={th}>Preview</th>
         </tr></thead>
         <tbody className="divide-y divide-slate-100">
-          {visible.map(item=><tr key={item.id} className="hover:bg-slate-50">
+          {!loading&&visible.map((item,index)=><tr key={item.id} className="hover:bg-slate-50">
+            <td className={td+' font-semibold tabular-nums'}>{index+1}</td>
             <td className={td}><span className="font-semibold">{item.ownerName||'—'}</span></td>
             <td className={td}><span className="font-semibold tabular-nums">{item.ownerPhone}</span></td>
             <td className={td}>{item.location}</td>
@@ -88,11 +100,11 @@ export function OwnerContacts() {
             <td className={td}><span className={item.matchedRoomCount?'font-bold text-blue-700':'text-slate-400'}>{item.matchedRoomCount} room{item.matchedRoomCount===1?'':'s'}</span></td>
             <td className={td}><button type="button" onClick={()=>setExpanded(v=>v===item.id?null:item.id)} className="rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-800">{expanded===item.id?'Hide matches':'View matches'}</button></td>
           </tr>)}
-          {visible.length===0&&<tr><td colSpan={7} className="p-8 text-center text-sm text-slate-500">No owner contact records found. Add the first owner contact.</td></tr>}
+          {(loading||listError||visible.length===0)&&<tr><td colSpan={8} className="p-8 text-center text-sm text-slate-500">{loading?'Loading owner contacts…':listError?'Could not load owner contacts.':q.trim()?'No matching owner contacts.':'No owner contact records found. Add the first owner contact.'}</td></tr>}
         </tbody>
       </table>
     </div>
-    {visible.filter(x=>expanded===x.id).map(item=><div key={item.id} className="space-y-3 rounded-lg border border-blue-100 bg-blue-50/40 p-3">
+    {!loading&&visible.filter(x=>expanded===x.id).map(item=><div key={item.id} className="space-y-3 rounded-lg border border-blue-100 bg-blue-50/40 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-bold">Previous Reception / Office matches</h3><p className="text-xs text-slate-600">{item.ownerPhone} · {item.matchedRoomCount} matching room records</p></div><span className="rounded-full bg-white px-2 py-1 text-xs font-semibold">{item.matches.length} shown</span></div>
       {item.matches.length===0?<p className="text-xs text-slate-500">यो नम्बर पुरानो Reception room records मा भेटिएन।</p>:<div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{item.matches.map(room=><article key={room.id} className="overflow-hidden rounded-lg border bg-white">
         {room.hasVideo?<OfficeVideo roomId={room.id} compact/>:<div className="flex aspect-video items-center justify-center bg-slate-100 text-xs text-slate-400">No video saved</div>}

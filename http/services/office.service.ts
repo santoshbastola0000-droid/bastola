@@ -25,7 +25,7 @@ export interface OfficeHistory extends OfficeRoom {
   createdAt: string;
 }
 export interface OfficeForm { id: string; name: string; customerNumber: string; status: string; customerDestination?: string; }
-export interface OwnerContactMatch { id:string; code:string; title:string; location:string; roomType:string; status:'AVAILABLE'|'RENTED'; hasVideo:boolean; }
+export interface OwnerContactMatch { id:string; code:string; title:string; location:string; roomType:string; status:'AVAILABLE'|'RENTED'|'ARCHIVED'|'PENDING'|'APPROVED'|'REJECTED'; hasVideo:boolean; }
 export interface OwnerContact { id:string; ownerName:string; ownerPhone:string; location:string; roomType:string; notes:string; createdAt:string; updatedAt:string; duplicateCount:number; matchedRoomCount:number; matches:OwnerContactMatch[]; }
 export interface OfficeOwnerSummary {
   ownerKey: string; ownerPhone: string; ownerNames: string[]; locations: string[];
