@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Armchair, FolderCheck, FolderClosed, Plus, Search, Users, Video, LayoutGrid, History, ClipboardList, FileText, ShieldCheck, UserRoundSearch, Share2, Phone } from 'lucide-react';
+import { Armchair, FolderCheck, FolderClosed, Plus, Search, Users, Video, LayoutGrid, History, ClipboardList, FileText, ShieldCheck, UserRoundSearch, Share2, Phone, MapPin } from 'lucide-react';
 import { officeService, officeError, OfficeRoom, OfficeHistory, OfficeStaff, OfficeRequest, OfficeForm, OfficeOwnerSummary, ClientInput, MatchedRoom, ReceptionClient } from '@/http/services/office.service';
 import { OfficeVideo } from './OfficeVideo';
 import { OfficeVideoDownloadButton } from './OfficeVideoDownloadButton';
@@ -23,6 +23,7 @@ import { TenantForm } from './TenantForm';
 import { RoomAdminInbox } from './RoomAdminInbox';
 import { RequestMessages } from './RequestMessages';
 import { ChatFormsInbox } from './ChatFormsInbox';
+import { LocationDemand } from './LocationDemand';
 import { ClientRequirements } from './ClientRequirements';
 import { blankMatch, MatchingFields } from './MatchingFields';
 
@@ -120,7 +121,7 @@ export function OfficeDashboard({ addRoomOnOpen = false }: { addRoomOnOpen?: boo
   const [notice,setNotice] = useState('');
 
   useEffect(() => { let alive=true; setAccessFailed(false); setServiceUnavailable(false); officeService.access().then(a => { if (alive) setAccess(a); }).catch(e => { if (alive) { setError(officeError(e)); setServiceUnavailable(e?.response?.status===404 || e?.response?.status>=500 || !e?.response); setAccessFailed(true); if (addRoomOnOpen && e?.response?.status===401) window.location.assign('/auth/login?redirect='+encodeURIComponent('/office/add-room')); } }); return () => { alive=false; }; },[accessAttempt,addRoomOnOpen]);
-  useEffect(() => { const q=params.get('q') || ''; setQuery(q); setSearch(q); setPage(0);  setHistoryRoom(undefined); setTab(['history','requests','search','requirements'].includes(params.get('tab') || '') ? params.get('tab')! : q ? 'search' : 'rooms'); },[params]);
+  useEffect(() => { const q=params.get('q') || ''; setQuery(q); setSearch(q); setPage(0);  setHistoryRoom(undefined); setTab(['history','requests','search','requirements','location-demand'].includes(params.get('tab') || '') ? params.get('tab')! : q ? 'search' : 'rooms'); },[params]);
 
   const reloadRooms = useCallback(async () => {
     if (addRoomOnOpen) return;
@@ -248,13 +249,14 @@ export function OfficeDashboard({ addRoomOnOpen = false }: { addRoomOnOpen?: boo
       <button type="button" className={secondary} onClick={()=>void shareAddRoomLink()}><Share2 className="mr-2 inline h-4 w-4"/>Share Add Room Link</button>
       {([
         ['rooms','Rooms',LayoutGrid],['rented-archive','Rented History',History],['search','Reception search',Search],['history','Client & owner history',History],['requests','Room requests',ClipboardList],['requirements','Client Requirements',FileText],
-        ...(fullReception ? [['admin-inquiries','Room chatbox',ClipboardList] as const] : []),
+        ...(fullReception ? [['location-demand','Location Wise',MapPin] as const, ['admin-inquiries','Room chatbox',ClipboardList] as const] : []),
         ...(access.isAdmin ? [['staff','Staff access',ShieldCheck] as const] : []),
       ] as const).map(([id,label,Icon])=><button type="button" key={id} aria-pressed={tab===id} className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border px-2 py-2 text-xs font-semibold shadow-sm ${tab===id?'border-blue-600 bg-blue-600 text-white':'border-slate-200 bg-white hover:bg-blue-50'}`} onClick={() => { setTab(id); setNotice(''); }}><Icon className="h-4 w-4 shrink-0"/><span>{label}</span></button>)}
     </nav>
     {addRoomLink&&<div className="rounded-xl border bg-white p-3"><label className="block text-sm font-semibold">Staff Add Room link<input readOnly className={field} value={addRoomLink} onFocus={e=>e.target.select()}/></label><p className="mt-1 text-xs text-slate-500">This link grants no permission. An authorized staff login is required.</p></div>}
     {showSavedClients&&<SavedClients revision={matchingRevision}/>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">{error}</p>}{notice && <p role="status" className="rounded-xl bg-emerald-50 p-4 text-emerald-800">{notice}</p>}
+    {tab==='location-demand' && fullReception && <LocationDemand/>}
     {tab==='urgent' && <UrgentMembers revision={matchingRevision} onChanged={()=>setMatchingRevision(v=>v+1)}/>}
     {tab==='rented-archive' && <RentedRoomArchive/>}
     {tab==='owner-contacts' && fullReception && <OwnerContacts/>}
