@@ -32,7 +32,7 @@ export interface OfficeOwnerSummary {
   totalRooms: number; availableRooms: number; rentedRooms: number;
   totalClients: number; sentClients: number; visitedClients: number; movedInClients: number;
 }
-export interface OfficeStaff { id: string; name: string; email: string; phoneNumber: string; officeAccess: boolean; }
+export interface OfficeStaff { id: string; name: string; email: string; phoneNumber: string; officeAccess: boolean; officeFullAccess: boolean; }
 export interface TenantDetails { name: string; phone: string; people: number; moveInDate: string; address?: string; occupation?: string; emergencyContact?: string; notes?: string; documentId?: string; }
 export interface BookingMessage { id: string; message: string; fromStaff: boolean; senderName: string; createdAt: string; }
 export interface MatchedRoom extends OfficeRoom { reasons: string[]; mismatches: string[]; score: number; }
@@ -77,7 +77,7 @@ export const officeService = {
   sendMessage: async (id: string,message: string) => privateApi.post(`/office/requests/${id}/messages`,{message}),
   uploadDocument: async (file: File) => { const data = new FormData(); data.append('document',file); return unwrap<{id:string}>(await privateApi.post(`${officeBackend}/office/tenant-documents`,data)); },
   document: async (id: string) => (await privateApi.get<Blob>(`${officeBackend}/office/tenant-documents/${id}`,{responseType:'blob'})).data,
-  access: async () => unwrap<{ allowed: boolean; isAdmin: boolean }>(await privateApi.get('/office/access')),
+  access: async () => unwrap<{ allowed: boolean; isAdmin: boolean; fullAccess: boolean }>(await privateApi.get('/office/access')),
   urgentMembers: async () => unwrap<UrgentMember[]>(await privateApi.get('/office/urgent-members')),
   createUrgent: async (clientId:string) => privateApi.post('/office/urgent-members',{clientId}),
   assignUrgentRoom: async (id:string,roomId:string) => privateApi.patch(`/office/urgent-members/${id}/room`,{roomId}),
@@ -109,7 +109,7 @@ export const officeService = {
   history: async (q: string,roomId?: string,page = 0) => unwrap<{ history: OfficeHistory[]; total: number }>(await privateApi.get('/office/history',{ params: { q,roomId,page } })),
   forms: async (phone: string) => unwrap<OfficeForm[]>(await privateApi.get('/office/forms',{ params: { phone } })),
   staff: async (q: string) => unwrap<OfficeStaff[]>(await privateApi.get('/office/staff',{ params: { q } })),
-  grant: async (id: string,active: boolean) => privateApi.patch(`/office/staff/${id}`,{ active }),
+  grant: async (id: string,active: boolean,fullAccess?: boolean) => privateApi.patch(`/office/staff/${id}`,{ active, fullAccess }),
   requests: async (page = 0,q = '') => unwrap<{ requests: OfficeRequest[]; total: number }>(await privateApi.get('/office/requests',{ params: { page,q } })),
   requestStatus: async (id: string,status: string) => privateApi.patch(`/office/requests/${id}`,{ status }),
   search: async (q: string) => unwrap<OfficeSearch>(await privateApi.get('/office/search',{ params: { q } })),

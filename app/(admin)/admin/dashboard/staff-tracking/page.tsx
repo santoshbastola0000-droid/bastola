@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { officeService } from "@/http/services/office.service";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -119,6 +120,7 @@ export default function StaffTrackingAdminPage() {
   const [userResults, setUserResults] = useState<any[]>([]);
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [saving, setSaving] = useState(false);
+  const [officeBusyUserId, setOfficeBusyUserId] = useState<string | null>(null);
   const [accessBusyUserId, setAccessBusyUserId] = useState<string | null>(null);
   const [routeData, setRouteData] = useState<any>(null);
   const [historyProfile, setHistoryProfile] = useState<any>(null);
@@ -341,6 +343,17 @@ export default function StaffTrackingAdminPage() {
     } finally {
       setAccessBusyUserId(null);
     }
+  };
+
+  const toggleOfficeAccess = async (profile: any, active: boolean) => {
+    if (active && !window.confirm(`Grant ${profile.name} full reception access, including owner contact details and room support chats?`)) return;
+    try {
+      setOfficeBusyUserId(profile.userId);
+      await officeService.grant(profile.userId, active, active);
+      setProfiles(current => current.map(item => item.userId === profile.userId ? {...item, officeAccess: active, officeFullAccess: active} : item));
+      toast.success(active ? "Full Reception Access granted" : "Reception access revoked");
+    } catch (error: any) { toast.error(error?.response?.data?.message || "Reception access update failed"); }
+    finally { setOfficeBusyUserId(null); }
   };
 
   const openRoute = async (sessionId?: string) => {
@@ -637,6 +650,10 @@ export default function StaffTrackingAdminPage() {
                         }
                         aria-label={`Staff Tracking access for ${profile.name}`}
                       />
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                      <div><p className="text-xs font-bold">Office Reception</p><p className="text-xs text-muted-foreground">{profile.officeFullAccess ? "Full access" : profile.officeAccess ? "Limited access" : "No access"}</p></div>
+                      <div className="flex flex-wrap gap-2">{!profile.officeFullAccess && <Button size="sm" disabled={officeBusyUserId === profile.userId} onClick={() => void toggleOfficeAccess(profile, true)}>{profile.officeAccess ? "Upgrade to full" : "Grant Full Reception"}</Button>}{profile.officeAccess && <Button size="sm" variant="outline" disabled={officeBusyUserId === profile.userId} onClick={() => void toggleOfficeAccess(profile, false)}>Revoke</Button>}</div>
                     </div>
                   </div>
                 );
