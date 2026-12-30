@@ -62,3 +62,20 @@ assert.equal(b.bsTaskRange('monthly','2083/09/12').end,b.bsToAd('2083/09/30'));
 assert.equal(b.bsTaskRange('yearly','2083/09/12').start,b.bsToAd('2083/01/01'));
 assert.equal(b.bsTaskRange('yearly','2083/09/12').end,b.bsToAd('2083/12/30'));
 console.log('PASS Kathmandu B.S. calendar midnight, exact day/month/year scopes, and task AD range conversion');
+
+const locationUi=fs.readFileSync('components/office/LocationDemand.tsx','utf8');
+const toolbarUi=fs.readFileSync('components/office/BsReportToolbar.tsx','utf8');
+assert.match(locationUi,/useState<DemandPeriod>\('monthly'\)/);
+assert.match(locationUi,/<BsReportToolbar scope=\{scope\}/);
+assert.match(locationUi,/demandPeriodPrefix\(scope,selectedDate\)/);
+assert.match(taskUi,/<BsReportToolbar scope=\{scope\}/);
+assert.match(taskUi,/bsTaskRange\(scope,selectedBs\)/);
+assert.match(toolbarUi,/aria-label="B.S. months"/);
+assert.match(toolbarUi,/NEPALI_MONTHS\.map\(m=><button/);
+assert.match(toolbarUi,/onClick=\{\(\)=>changeDate\(year,m\.month,day\)\}/);
+for(const scope of ['daily','monthly','yearly']) assert.ok(toolbarUi.includes("value:'"+scope+"'"));
+for(const path of ['components/office/LocationDemand.tsx','components/staff/DailyStaffTasks.tsx','components/office/BsReportToolbar.tsx']){
+  const parsed=ts.createSourceFile(path,fs.readFileSync(path,'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+  assert.equal(parsed.parseDiagnostics.length,0,path+' must parse as TSX');
+}
+console.log('PASS compact shared reporting toolbar, full-month default, month tabs, and both report integrations');
