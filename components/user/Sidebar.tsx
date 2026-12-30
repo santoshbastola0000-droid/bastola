@@ -15,6 +15,7 @@ import {
   Menu,
   Clock,
   CheckCircle,
+  ClipboardList,
   X,
   Globe,
   UserCircle,
@@ -77,6 +78,7 @@ const navItems = [
   },
   { title: "Wallet", href: "/user/dashboard/wallet", icon: Wallet },
   { title: "Office CCTV", href: "/staff/cctv", icon: Video },
+  { title: "Daily Tasks", href: "/staff/tasks", icon: ClipboardList },
   {
     title: "Staff Tracking",
     href: "/staff/tracking",
@@ -216,7 +218,7 @@ function SidebarBody({
         <TooltipProvider delayDuration={0}>
           {navItems.map((item) => {
             if (item.href === "/staff/cctv" && !cctvAllowed) return null;
-            if (item.href === "/staff/tracking" && !staffTrackingAllowed) {
+            if ((item.href === "/staff/tracking" || item.href === "/staff/tasks") && !staffTrackingAllowed) {
               return null;
             }
 

@@ -39,6 +39,7 @@ export const navItems: NavItem[] = [
   { title: "Records", href: "/admin/dashboard/records", icon: BarChart },
   { title: "Office CCTV", href: "/admin/dashboard/cctv", icon: Video },
   { title: "Staff Tracking", href: "/admin/dashboard/staff-tracking", icon: Users },
+  { title: "Daily Tasks", href: "/admin/dashboard/staff-tasks", icon: CalendarClock },
   { title: "Chatbot Training", href: "/admin/dashboard/chatbot", icon: Bot },
   { title: "AI Profiles", href: "/admin/dashboard/ai-profiles", icon: Bot },
   { title: "AI Learning", href: "/admin/dashboard/ai-learning", icon: Bot },
@@ -48,7 +49,7 @@ export const navItems: NavItem[] = [
 
 export type NavGroup = "Office" | "Rooms" | "Users" | "AI" | "Finance" | "Settings" | "Others";
 const groupPaths: Record<NavGroup, string[]> = {
-  Office: ["office", "room-chatbox", "vacancies", "candidates", "candidate-contacts", "records", "cctv", "staff-tracking", "#inter-call"],
+  Office: ["office", "room-chatbox", "vacancies", "candidates", "candidate-contacts", "records", "cctv", "staff-tracking", "staff-tasks", "#inter-call"],
   Rooms: ["rooms", "room-reports", "room-shifting"],
   Users: ["users", "user-band", "messages", "notifications", "referrals"],
   AI: ["bot-users", "bot-engagement", "ai-call", "ai-owner-calling", "ai-live-chatbox", "chatbot", "ai-profiles", "ai-learning", "ai-developer", "ai-flow-monitor"],

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -476,6 +477,7 @@ export default function StaffTrackingPage() {
         <p className="text-sm text-muted-foreground">
           Tracking work session सुरु भएपछि मात्र active हुन्छ।
         </p>
+        <Link href="/staff/tasks" className="mt-3 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">My Daily Tasks</Link>
       </div>
 
       {profile.staffType === "MARKETING" && (
