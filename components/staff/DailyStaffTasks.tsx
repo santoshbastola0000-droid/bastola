@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useUserStore } from "@/stores/user-store";
+import { NEPALI_MONTHS } from "@/lib/nepali-date.utils";
+import { BS_YEARS, adToBs, bsDate, bsToAd, bsTaskRange, daysInBsMonth, demandPeriodPrefix, todayBs, type DemandPeriod } from "@/lib/bs-demand-period";
 import { staffTasksService, type StaffTask, type NewStaffTask } from "@/http/services/staff-tasks.service";
 
 const nepaliDate = (date = new Date()) => {
@@ -37,6 +39,10 @@ export default function DailyStaffTasks({ admin }: { admin: boolean }) {
   const queryClient = useQueryClient();
   const userId = useUserStore((state) => state.user?.id);
   const [date, setDate] = useState(() => nepaliDate());
+  const [scope,setScope]=useState<Exclude<DemandPeriod,"all">>("daily");
+  const selectedBs=adToBs(date);
+  const [year,month,day]=selectedBs.split("/").map(Number);
+  const range=bsTaskRange(scope,selectedBs);
   const [profileFilter, setProfileFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [form, setForm] = useState(() => blankForm(nepaliDate()));
@@ -52,7 +58,7 @@ export default function DailyStaffTasks({ admin }: { admin: boolean }) {
     return () => window.clearInterval(timer);
   }, []);
 
-  const key = ["staff-daily-tasks", userId, admin ? "admin" : "mine", date, profileFilter];
+  const key = ["staff-daily-tasks", userId, admin ? "admin" : "mine", range.start, range.end, profileFilter];
   const profiles = useQuery({
     queryKey: ["staff-daily-task-profiles", userId],
     queryFn: staffTasksService.profiles,
@@ -61,7 +67,7 @@ export default function DailyStaffTasks({ admin }: { admin: boolean }) {
   });
   const tasks = useQuery({
     queryKey: key,
-    queryFn: () => admin ? staffTasksService.listAdmin(date, profileFilter) : staffTasksService.listMine(date),
+    queryFn: () => admin ? staffTasksService.listAdmin(range.start, profileFilter, range.end) : staffTasksService.listMine(range.start, range.end),
     enabled: !!userId && !!date,
     refetchInterval: 30_000,
     retry: false,
@@ -85,6 +91,7 @@ export default function DailyStaffTasks({ admin }: { admin: boolean }) {
       toast.success("Task assigned");
       setForm(blankForm(submitted.taskDate, submitted.staffProfileId));
       setDate(submitted.taskDate);
+      setScope("daily");
       setProfileFilter("");
       setStatusFilter("ALL");
       setShowForm(false);
@@ -116,6 +123,7 @@ export default function DailyStaffTasks({ admin }: { admin: boolean }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    try { adToBs(form.taskDate); } catch { toast.error("Choose a date within the supported B.S. calendar years 2000–2090"); return; }
     if (form.endTime <= form.startTime) { toast.error("End time must be after start time"); return; }
     if (!form.staffProfileId || !form.title.trim()) { toast.error("Choose a staff member and enter a task title"); return; }
     assign.mutate({ ...form, title: form.title.trim() });
@@ -130,6 +138,7 @@ export default function DailyStaffTasks({ admin }: { admin: boolean }) {
           <div className="flex items-center gap-2 text-primary"><ClipboardList className="h-6 w-6" /><span className="text-sm font-semibold">RoomKhoj Staff</span></div>
           <h1 className="mt-1 text-2xl font-bold md:text-3xl">{admin ? "Daily Tasks" : "My Daily Tasks"}</h1>
           <p className="text-sm text-muted-foreground">{admin ? "Assign tasks, review submissions and approve or return work." : "Close tasks after finishing, then check your admin's decision."} All times are Nepal time.</p>
+          <p className="mt-2 inline-flex rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-900">Today (B.S.): {todayBs(now)}</p>
         </div>
         {admin && <Button onClick={() => { setForm(blankForm(date, profileFilter)); setShowForm(!showForm); }}><Plus className="mr-2 h-4 w-4" />{showForm ? "Hide form" : "Assign task"}</Button>}
       </div>
@@ -157,20 +166,28 @@ export default function DailyStaffTasks({ admin }: { admin: boolean }) {
         </div>
         {!tasks.isLoading && !tasks.isError && <div><div className="mb-1 flex justify-between text-sm"><span>Approved progress</span><strong>{percent}%</strong></div><div role="progressbar" aria-label="Daily task completion" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-green-600 transition-all" style={{ width: percent + "%" }} /></div></div>}
       </CardContent></Card>
+      <div className="space-y-3 rounded-xl border bg-muted/20 p-3">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Task reporting period">{(["daily","monthly","yearly"] as const).map(item=><Button type="button" key={item} variant={scope===item?"default":"outline"} aria-pressed={scope===item} onClick={()=>{setScope(item);setClosing(null);setNote("");setReviewing(null);setReviewNote("");}}>{item==="daily"?"Daily":item==="monthly"?"Monthly":"Yearly"}</Button>)}</div>
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="min-w-24 flex-1 text-xs font-semibold">B.S. year<select className={fieldClass} value={year} onChange={e=>{setDate(bsToAd(bsDate(Number(e.target.value),month,day)));setClosing(null);setReviewing(null);}}>{BS_YEARS.map(y=><option key={y} value={y}>{y}</option>)}</select></label>
+          {scope!=="yearly"&&<label className="min-w-32 flex-1 text-xs font-semibold">Month<select className={fieldClass} value={month} onChange={e=>{setDate(bsToAd(bsDate(year,Number(e.target.value),day)));setClosing(null);setReviewing(null);}}>{NEPALI_MONTHS.map(m=><option key={m.month} value={m.month}>{String(m.month).padStart(2,"0")} · {m.name}</option>)}</select></label>}
+          {scope==="daily"&&<label className="min-w-20 flex-1 text-xs font-semibold">Day<select className={fieldClass} value={day} onChange={e=>{setDate(bsToAd(bsDate(year,month,Number(e.target.value))));setClosing(null);setReviewing(null);}}>{Array.from({length:daysInBsMonth(year,month)},(_,i)=>i+1).map(d=><option key={d} value={d}>{String(d).padStart(2,"0")}</option>)}</select></label>}
+        </div>
+        <p className="text-sm font-semibold">Showing: {demandPeriodPrefix(scope,selectedBs)}</p>
+      </div>
       <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="space-y-1"><Label htmlFor="daily-filter-date">Schedule date</Label><Input id="daily-filter-date" type="date" value={date} onChange={(e) => { if (e.target.value) { setDate(e.target.value); setClosing(null); setNote(""); setReviewing(null); setReviewNote(""); } }} /></div>
         {admin && <div className="space-y-1"><Label htmlFor="daily-filter-staff">Staff</Label><select id="daily-filter-staff" className={fieldClass} value={profileFilter} onChange={(e) => setProfileFilter(e.target.value)}><option value="">All staff</option>{staffChoices.map((staff) => <option key={staff.id} value={staff.id}>{staff.name}</option>)}</select></div>}
         <div className="space-y-1"><Label htmlFor="daily-filter-status">Status</Label><select id="daily-filter-status" className={fieldClass} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}><option value="ALL">All tasks</option><option value="NOT_SUBMITTED">Pending work</option><option value="PENDING">Awaiting approval</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="OVERDUE">Overdue</option></select></div>
-        <div className="flex gap-2"><Button variant="outline" type="button" onClick={() => { setDate(nepaliDate()); setClosing(null); setNote(""); setReviewing(null); setReviewNote(""); }}><CalendarDays className="mr-1 h-4 w-4" />Today</Button><Button variant="outline" type="button" onClick={() => { void tasks.refetch(); if (admin) void profiles.refetch(); }} disabled={tasks.isFetching}><RefreshCw className="mr-1 h-4 w-4" />Refresh</Button></div>
+        <div className="flex gap-2"><Button variant="outline" type="button" onClick={() => { setDate(nepaliDate()); setScope("daily"); setClosing(null); setNote(""); setReviewing(null); setReviewNote(""); }}><CalendarDays className="mr-1 h-4 w-4" />Today</Button><Button variant="outline" type="button" onClick={() => { void tasks.refetch(); if (admin) void profiles.refetch(); }} disabled={tasks.isFetching}><RefreshCw className="mr-1 h-4 w-4" />Refresh</Button></div>
       </div>
       <section className="space-y-3">
-        <h2 className="font-semibold">Daily schedule</h2>
+        <h2 className="font-semibold">{scope==="daily"?"Daily schedule":scope==="monthly"?"Monthly schedule":"Yearly schedule"}</h2>
         {tasks.isLoading ? <p role="status" className="rounded-lg border p-5 text-muted-foreground">Loading daily tasks…</p> : tasks.isError ? <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-4 text-red-800">{errorMessage(tasks.error)}</p> : !filtered.length ? <p className="rounded-lg border p-5 text-sm text-muted-foreground">No tasks match this date and filter.</p> : filtered.map((task) => (
           <Card key={task.id}>
             <CardContent className="space-y-3 p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-primary"><Clock3 className="h-4 w-4" />{formatTime(task.startTime)} – {formatTime(task.endTime)}</div>
+                  <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-primary"><Clock3 className="h-4 w-4" />{adToBs(task.taskDate)} · {formatTime(task.startTime)} – {formatTime(task.endTime)}</div>
                   <h3 className="mt-1 break-words text-lg font-bold">{task.title}</h3>
                 </div>
                 <span className={"rounded-full px-3 py-1 text-xs font-semibold " + (stateOf(task) === "APPROVED" ? "bg-green-100 text-green-800" : stateOf(task) === "PENDING" ? "bg-blue-100 text-blue-800" : stateOf(task) === "REJECTED" || overdue(task) ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800")}>{stateOf(task) === "APPROVED" ? "Approved" : stateOf(task) === "PENDING" ? "Awaiting approval" : stateOf(task) === "REJECTED" ? "Rejected · redo" : overdue(task) ? "Overdue" : "Pending"}</span>
