@@ -1,0 +1,31 @@
+const fs = require("node:fs");
+const vm = require("node:vm");
+const assert = require("node:assert/strict");
+const ts = require("typescript");
+const contents = fs.readFileSync("lib/shared-room-link.ts", "utf8");
+const js = ts.transpileModule(contents, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+const moduleMock = { exports: {} };
+vm.runInNewContext(js, { module: moduleMock, exports: moduleMock.exports, process, AbortSignal, fetch });
+const { fetchSharedRoom } = moduleMock.exports;
+const id = "c316e6fa-fa7c-49fc-aa46-7022e93d8792";
+const other = "a8511bc6-328c-4ca2-9646-4409f4676b23";
+const response = (value, status = 200) => ({ status, ok: status === 200, json: async () => value });
+(async () => {
+  let requested;
+  const good = await fetchSharedRoom(id, async (url, opts) => {
+    requested = url;
+    assert.equal(opts.cache, "no-store");
+    return response({data: { id, status: "AVAILABLE", title: "Test", ownerPhone: "PRIVATE", matchProfile: {area: "Ramghat", exactAddress: "PRIVATE"}}});
+  }, "https://api.roomkhoj.com");
+  assert.equal(requested, "https://api.roomkhoj.com/office/availability/" + id);
+  assert.equal(good.kind, "available");
+  assert.equal(good.room.id, id);
+  assert.ok(!JSON.stringify(good).includes("PRIVATE"));
+  assert.equal((await fetchSharedRoom(id, async () => response({id:other,status:"AVAILABLE"}))).kind, "unavailable");
+  assert.equal((await fetchSharedRoom(id, async () => response({id,status:"RENTED"}))).kind, "unavailable");
+  assert.equal((await fetchSharedRoom(id, async () => response({id,status:"AVAILABLE",availabilityExpired:true}))).kind, "unavailable");
+  assert.equal((await fetchSharedRoom(id, async () => response({},404))).kind, "unavailable");
+  assert.equal((await fetchSharedRoom(id, async () => response({},503))).kind, "error");
+  assert.equal((await fetchSharedRoom("bad-id", async () => assert.fail("invalid id must not call API"))).kind, "invalid");
+  console.log("PASS exact-room ID, unavailable and invalid links, upstream failure, and privacy");
+})().catch(error => { console.error(error); process.exitCode = 1; });
