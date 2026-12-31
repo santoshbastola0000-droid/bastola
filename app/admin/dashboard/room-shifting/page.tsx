@@ -1,6 +1,7 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
 import {privateApi} from '@/http/api/privateApi';
+import {BackButton} from '@/components/common/BackButton';
 
 type Vehicle={id:string;vehicleType:string;phone:string;providerName?:string;photoUrl?:string;ratePerKm:number;baseFare:number;loaderTeamSize?:number|null;loaderRatePerHour?:number|null;description?:string;phoneViewCount:number;createdAt:string;updatedAt:string;isActive:boolean};
 type PhoneView={id:string;vehicleId:string;vehicleType:string;userId:string;userName:string|null;userPhone:string|null;createdAt:string};
@@ -80,7 +81,7 @@ export default function AdminRoomShiftingPage(){
  }
 
  return <main className="mx-auto max-w-6xl space-y-6 p-4 pb-24">
-  <header><h1 className="text-2xl font-black">Room Shifting Management</h1><p className="text-sm text-slate-600">गाडी, प्रति KM भाडादर र ग्राहक बुकिङ व्यवस्थापन गर्नुहोस्।</p></header>
+  <header className="space-y-3"><BackButton fallback="/admin/dashboard"/><h1 className="text-2xl font-black">Room Shifting Management</h1><p className="text-sm text-slate-600">गाडी, प्रति KM भाडादर र ग्राहक बुकिङ व्यवस्थापन गर्नुहोस्।</p></header>
   {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-red-700">{error}</p>}
   <form id="vehicle-editor" onSubmit={save} className="grid gap-3 rounded-2xl border bg-white p-5 md:grid-cols-2"><h2 className="font-bold md:col-span-2">{editing?'विवरण सच्याउनुहोस्':'नयाँ गाडी / लोडर थप्नुहोस्'}</h2>
    <p className="text-sm md:col-span-2">निश्चित भाडाका लागि प्रति KM मा ० र आधार शुल्कमा पूरा रकम राख्नुहोस्। नयाँ गाडी सूचीमा देखाउन Enable गर्नुहोस्।</p>
